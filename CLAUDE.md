@@ -195,6 +195,10 @@ public/
 - `<nav aria-label="Main navigation">` with logo `aria-label`
 - `focus-visible` outline: `2px solid hsl(var(--ring))` in globals.css
 - All interactive elements use semantic HTML (`<button>`, `<a>`) — no click handlers on `<div>`
+- WCAG 2.2 AA (2026-12-05): `e2e/a11y.spec.ts` scans with the `wcag22aa` tags and adds keyboard tests (focus never fully under the 64px fixed navbar — `html { scroll-padding-top: 5rem }`; no Tab stop on sr-only links, so the /blogs crawler index is `tabIndex={-1}`) and a contact-error-state scan. `--input` must stay ≥3:1 and `--destructive-accent` ≥4.5:1 against `--background` in both themes (`__tests__/a11y-tokens.test.ts`); field errors use `text-destructive-accent`, never `text-red-500` (3.76:1).
+- **LCP rule:** never ship an above-the-fold heading, intro or first image inside a framer-motion wrapper that starts at `opacity:0` — use `initial={false}` or a transform-only CSS keyframe (`rise-in`). The first `/portfolio` card image is `preload` + `fetchPriority="high"`. Guarded by `__tests__/lcp-visible-first-paint.test.tsx`.
+- `/api/contact` accepts only `application/json` from its own Origin (415 / 403 otherwise) — a text/plain cross-site POST skips CORS preflight. `/api/og` is cacheable (`s-maxage=604800`).
+- CI's Playwright jobs are pinned to `ubuntu-24.04` (Playwright 1.59 cannot install Chromium on 26.04); `__tests__/ci-runners.test.ts`.
 
 ## Keepalive infrastructure (cross-project)
 
