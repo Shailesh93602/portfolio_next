@@ -7,8 +7,10 @@ import { join } from "node:path";
  * optimisation, fixed in 16.3.8). This site serves /api/og with a
  * caller-controlled `title`, so the floor is a hard requirement, not hygiene.
  * Reads the lockfile: that is what `npm ci` installs on CI and Vercel.
+ * 16.4.6: 16.0.0-16.4.4 carry seven advisories (GHSA-7qx7-33qx-rqx2,
+ * GHSA-f3mh-rxg3-f5g2 on Edge routes like /api/og, …).
  */
-const FLOOR = [16, 3, 8];
+const FLOOR = [16, 4, 6];
 
 const parse = (v: string) => v.split(/[.-]/).slice(0, 3).map(Number);
 const atLeast = (v: number[], floor: number[]) => {
