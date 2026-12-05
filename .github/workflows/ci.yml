@@ -77,7 +77,8 @@ jobs:
   # here is visible to exactly the audience it is written for.
   a11y:
     name: Accessibility — WCAG 2.1 AA
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, where Playwright 1.59 cannot install Chromium.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -127,7 +128,8 @@ jobs:
   # and the second project would double the runtime to learn the same thing.
   e2e:
     name: E2E — recruiter journey · meta & schema
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, where Playwright 1.59 cannot install Chromium.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
