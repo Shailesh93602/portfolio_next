@@ -2,7 +2,7 @@
 title: "The test suite that wrote to production"
 description: "npm test wrote to a production database through a checked-in .env. The two-check guard that stops it, the hole it had, and the Prisma CLI trap."
 image: "/Images/portfolio1.png"
-date: "2026-10-19"
+date: "2026-12-05"
 readTime: "8 min read"
 featured: false
 llmsTopic: "Guarding a test suite against a production database"
@@ -22,7 +22,7 @@ seoKeywords:
 
 <p>If your tests can reach a production database, one check is not enough. Refuse to start unless <code>DATABASE_URL</code> names a local host and a throwaway database (a name ending in <code>_test</code> or <code>_e2e</code>), and then, after the client connects, run <code>SELECT current_database()</code> and refuse again if the answer is not a throwaway. The second check exists because the string you validated and the database the tool opened can differ, and with Prisma they did. And never allow-list the name <code>postgres</code>: on Supabase, that is what production is called.</p>
 <h2>What broke</h2>
-<p>EduScale&#39;s <code>battle.test.ts</code> creates two users and a topic, runs the battle repository against them, and deletes everything in <code>afterAll</code>. The repo has a checked-in <code>Backend/.env</code>, and its <code>DATABASE_URL</code> points at the live Supabase pooler. The schema reads <code>url = env(&quot;DATABASE_URL&quot;)</code>. The test never set the variable. So <code>npm test</code> on a laptop was creating and deleting rows in production.</p>
+<p><a href="/portfolio/eduscale">EduScale</a>&#39;s <code>battle.test.ts</code> creates two users and a topic, runs the battle repository against them, and deletes everything in <code>afterAll</code>. The repo has a checked-in <code>Backend/.env</code>, and its <code>DATABASE_URL</code> points at the live Supabase pooler. The schema reads <code>url = env(&quot;DATABASE_URL&quot;)</code>. The test never set the variable. So <code>npm test</code> on a laptop was creating and deleting rows in production.</p>
 <p>Nothing was harmed. Jest runs <code>afterAll</code> even when a test fails, and a read-only sweep for leftover <code>test-supabase-*</code> users and <code>Test Topic *</code> rows found none. But look at why it was fine. The teardown was careful. Nothing was stopping the connection. A process killed between create and delete ends in production, silently. A <code>deleteMany</code> whose <code>where</code> clause gets widened in a refactor ends there too.</p>
 <h2>How it was found</h2>
 <p>Not by a tool, and later than it should have been. I had run the suite several times that day before I stopped and asked one question of the test: where does this code get its database from, and is that the thing it thinks it is? The answer was three hops long. The datasource is <code>env(&quot;DATABASE_URL&quot;)</code>. The test does not set it. The only file that does is <code>.env</code>, and <code>.env</code> is production.</p>
@@ -105,7 +105,7 @@ POSTGRES_DB: eduscale_test
 <p>A Docker service container is reached at <code>localhost</code> from the runner, but from inside it reports its own private address. Containers, pgbouncer, proxies and SSH tunnels all legitimately answer with a non-loopback address, so the server address is a bad signal at the connection layer. Failing closed is the right direction to be wrong in, but a guard that cries wolf gets deleted, and then you have nothing.</p>
 <p>So the two layers now check different things. The URL check owns the host. The connection check owns the database name, which is the one fact a string cannot know. A name ending in <code>_test</code> cannot be production, because production is <code>postgres</code>.</p>
 <h2>Why the second check exists: the Prisma CLI</h2>
-<p>This is the part people search for, so here is exactly what happened in the sibling repo, KhataGO, on 2026-08-23.</p>
+<p>This is the part people search for, so here is exactly what happened in the sibling repo, <a href="/portfolio/khatago">KhataGO</a>, on 2026-08-23.</p>
 <p>I ran a migration against what I believed was a local database:</p>
 <pre><code class="language-sh">DATABASE_URL=&quot;postgresql://localhost:5432/khatago_ballast&quot; npx prisma migrate deploy
 </code></pre>

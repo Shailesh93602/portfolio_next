@@ -34,7 +34,9 @@ const PUBLIC = join(process.cwd(), "public");
  * skip it silently rather than fail. A scanner that quietly stops scanning is
  * the failure mode this whole file exists to prevent.
  */
-const BULLET = /^- \[([A-Za-z0-9][A-Za-z0-9 .\-—]*)\]\(/gm;
+// Post bullets (links into /blog/) are checked by published-post-surfaces.test.ts.
+const BULLET =
+  /^- \[([A-Za-z0-9][A-Za-z0-9 .\-—]*)\]\((?!https:\/\/shaileshchaudhari\.vercel\.app\/blog\/)/gm;
 
 /**
  * The name a reader would search for.

@@ -63,6 +63,33 @@ function ShowcaseFooter() {
   );
 }
 
+/** Posts about this project; each links back here. No entrance animation. */
+function ShowcaseWriteUps({ writeUps }: { writeUps: Project["writeUps"] }) {
+  if (!writeUps?.length) return null;
+  return (
+    <section aria-labelledby="showcase-write-ups" className="mx-auto max-w-3xl">
+      <h2
+        id="showcase-write-ups"
+        className="mb-8 text-center text-3xl font-bold tracking-tight"
+      >
+        Write-ups
+      </h2>
+      <ul className="space-y-3">
+        {writeUps.map((post) => (
+          <li key={post.slug}>
+            <Link
+              href={`/blog/${post.slug}`}
+              className="text-lg text-primary underline-offset-4 hover:underline"
+            >
+              {post.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The immersive case-study layout used for `isShowcase` projects. */
 export default function ShowcaseProject({ project }: { project: Project }) {
   return (
@@ -91,6 +118,7 @@ export default function ShowcaseProject({ project }: { project: Project }) {
         <ShowcaseScreens project={project} />
         <ShowcaseNarrative project={project} />
         <ShowcaseIncidents incidents={project.incidents} />
+        <ShowcaseWriteUps writeUps={project.writeUps} />
         <ShowcaseFooter />
       </div>
     </article>

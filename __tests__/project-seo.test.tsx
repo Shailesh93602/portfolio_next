@@ -1,17 +1,39 @@
 import React from "react";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import sitemap from "@/app/sitemap";
 import { generateMetadata } from "@/app/portfolio/[id]/page";
 import StandardSidebar from "@/components/ProjectDetail/StandardSidebar";
+import ProjectDetailContent from "@/app/portfolio/[id]/ProjectDetailContent";
 import {
   META_DESCRIPTION_MAX,
   metaDescription,
   projects,
 } from "@/constants/projects";
 import { publishedPosts } from "@/lib/blog-data";
+
+jest.mock("next/image", () => ({
+  __esModule: true,
+  default: ({ alt, src }: { alt: string; src: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt} src={src} />
+  ),
+}));
+
+// jsdom has no IntersectionObserver; the showcase layout's framer-motion needs one.
+beforeAll(() => {
+  class NoopObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  Object.assign(window, { IntersectionObserver: NoopObserver });
+});
 
 const VERIFICATION_FILE = "google5c16a36058a0e9e7.html";
 
@@ -72,10 +94,25 @@ describe("posts and project pages link to each other", () => {
     }
   );
 
-  it("write-ups are only set on layouts that render them", () => {
-    // StandardSidebar renders them; the showcase layout does not.
-    expect(withWriteUps.filter((p) => p.isShowcase).map((p) => p.id)).toEqual(
-      []
+  it("KhataGO and EduScale list the posts that link to them", () => {
+    // Derived, not restated: every published post that links a project page
+    // must be listed among that project's write-ups, so a new post about a
+    // project cannot leave the project page linking nowhere.
+    const missing: string[] = [];
+    for (const post of publishedPosts) {
+      const ids = Array.from(
+        post.content.matchAll(/href="\/portfolio\/([a-z0-9-]+)"/g),
+        (m) => m[1]
+      );
+      for (const id of ids) {
+        const project = projects.find((p) => p.id === id);
+        if (!project?.writeUps?.some((w) => w.slug === post.slug))
+          missing.push(`${id} -> ${post.slug}`);
+      }
+    }
+    expect(Array.from(new Set(missing))).toEqual([]);
+    expect(withWriteUps.map((p) => p.id)).toEqual(
+      expect.arrayContaining(["khatago", "eduscale"])
     );
   });
 
@@ -88,6 +125,19 @@ describe("posts and project pages link to each other", () => {
     });
     expect(link.getAttribute("href")).toBe(
       "/blog/production-rag-that-says-i-dont-know"
+    );
+  });
+
+  it.each(
+    withWriteUps.filter((p) => p.isShowcase).map((p) => [p.id, p] as const)
+  )("the %s showcase page renders a link to each write-up", (_id, project) => {
+    render(<ProjectDetailContent project={project} />);
+    const section = screen.getByRole("region", { name: "Write-ups" });
+    const hrefs = within(section)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(
+      (project.writeUps ?? []).map((w) => `/blog/${w.slug}`)
     );
   });
 });

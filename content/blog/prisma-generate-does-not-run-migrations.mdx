@@ -2,7 +2,7 @@
 title: "prisma generate does not run migrations"
 description: "prisma generate builds the client, not the database. How two Vercel apps shipped code against missing tables, and the build step that fixed it."
 image: "/Images/portfolio1.png"
-date: "2026-10-19"
+date: "2026-12-05"
 readTime: "8 min read"
 featured: false
 llmsTopic: "prisma generate vs prisma migrate deploy on Vercel"
@@ -23,7 +23,7 @@ seoKeywords:
 <p><code>prisma generate</code> rebuilds the Prisma client from <code>schema.prisma</code>. It never connects to a database. If your Vercel build runs <code>prisma generate</code> and nothing else, your production schema only changes when a human remembers to run <code>prisma migrate deploy</code> by hand, and the first time they forget, the code deploys against tables it expects and the database does not have. The fix is to run <code>prisma migrate deploy</code> in the build, on production deploys only, and to check the <code>_prisma_migrations</code> table before you automate it.</p>
 <p>I shipped this bug twice, in two apps, and the second app taught me the part the first one didn&#39;t.</p>
 <h2>What broke</h2>
-<p>KhataGO is a Next.js app. EduScale&#39;s backend is an Express service. Both run on Vercel with Prisma over Postgres, and both had <code>&quot;postinstall&quot;: &quot;prisma generate&quot;</code> in <code>package.json</code>. KhataGO&#39;s build was <code>prisma generate &amp;&amp; next build</code>. EduScale&#39;s backend build was <code>tsc &amp;&amp; tsc-alias</code>.</p>
+<p><a href="/portfolio/khatago">KhataGO</a> is a Next.js app. <a href="/portfolio/eduscale">EduScale</a>&#39;s backend is an Express service. Both run on Vercel with Prisma over Postgres, and both had <code>&quot;postinstall&quot;: &quot;prisma generate&quot;</code> in <code>package.json</code>. KhataGO&#39;s build was <code>prisma generate &amp;&amp; next build</code>. EduScale&#39;s backend build was <code>tsc &amp;&amp; tsc-alias</code>.</p>
 <p>Everything in that list is a compile step. The Prisma CLI reads <code>schema.prisma</code> and writes TypeScript types and a query engine into <code>node_modules</code>. The code that comes out of the build knows about every column in the schema. The database has no idea any of this happened.</p>
 <p>So a pull request that added a column to the schema, with a migration file beside it, would build green, deploy, and then fail on the first query that touched the new column. In KhataGO that looked like a column error at runtime (<code>KhataGO/FINDINGS.md</code>, section 3). In EduScale it was quieter and worse.</p>
 <h2>How I found it</h2>

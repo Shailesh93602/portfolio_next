@@ -2,7 +2,7 @@
 title: "Postgres as a job queue: claim, timeout and DLQ, no Redis"
 description: "A job queue on one Postgres table: a conditional UPDATE claim, a 10-minute visibility timeout, attempts counted on claim and an audited dead-letter replay."
 image: "/Images/portfolio1.png"
-date: "2026-10-19"
+date: "2026-12-05"
 readTime: "8 min read"
 featured: false
 llmsTopic: "Postgres as a job queue (claim, visibility timeout, dead-letter replay)"
@@ -22,7 +22,7 @@ seoKeywords:
 ---
 
 <p>You can run a job queue on one Postgres table with no Redis and no broker. The claim is a single conditional <code>UPDATE</code> whose <code>WHERE</code> accepts a row that is <code>PENDING</code>, or <code>PROCESSING</code> with a claim timestamp older than a window; that window is your visibility timeout, an attempts column incremented on every claim is your retry policy, and <code>attempts &gt;= N</code> is your dead-letter queue. What you pay for this is polling, and you bound that with exponential backoff and jitter.</p>
-<p>The rest is how I got there in KhataGO and what I got wrong on the way.</p>
+<p>The rest is how I got there in <a href="/portfolio/khatago">KhataGO</a> and what I got wrong on the way.</p>
 <h2>There is one; it speaks SQL</h2>
 <p>KhataGO takes WhatsApp messages from small business owners and turns them into ledger entries. Meta delivers webhooks at least once and redelivers on slow responses, so the webhook does the minimum: verify the signature and insert the row, then answer <code>202</code> (<code>app/api/whatsapp/route.ts</code>). The row has a unique <code>waMessageId</code>, so a duplicate delivery hits the constraint and never becomes a second job. I wrote about that choice in <a href="/blog/khatago-webhook-deduplication-receipt-pipeline">Why we didn&#39;t use Redis for webhook deduplication</a>.</p>
 <p>Once dedup lives in the table, the table is already most of a queue. The mapping, straight from <code>docs/WORKER.md</code>:</p>

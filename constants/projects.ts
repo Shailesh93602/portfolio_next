@@ -91,6 +91,28 @@ const rawProjects: Project[] = [
     title: "EduScale",
     description:
       "An engineering learning platform with personalized roadmaps, placement preparation, and real-time coding battles built to scale across Node.js instances.",
+    writeUps: [
+      {
+        slug: "redlock-guarded-the-wrong-side",
+        title: "Redlock race condition: the lock guarded the wrong side",
+      },
+      {
+        slug: "an-opossum-timeout-is-not-a-request-timeout",
+        title: "An opossum timeout is not a request timeout",
+      },
+      {
+        slug: "a-green-build-is-not-a-running-function",
+        title: "A green build is not a running function",
+      },
+      {
+        slug: "the-test-suite-that-wrote-to-production",
+        title: "The test suite that wrote to production",
+      },
+      {
+        slug: "prisma-generate-does-not-run-migrations",
+        title: "prisma generate does not run migrations",
+      },
+    ],
     image: "/Images/eduscale_landing_dark.png",
     isShowcase: true,
     tags: [
@@ -620,6 +642,40 @@ const rawProjects: Project[] = [
       "WhatsApp-first bookkeeping for Indian small businesses. A text or receipt photo becomes a ledger entry through Gemini function-calling, with webhook deduplication enforced in Postgres. Tracks transactions, receivables and payments received; exports to Tally.",
     seoDescription:
       "WhatsApp-first bookkeeping for Indian small businesses: a text or receipt photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
+    writeUps: [
+      {
+        slug: "khatago-webhook-deduplication-receipt-pipeline",
+        title: "Why We Didn't Use Redis for Webhook Deduplication",
+      },
+      {
+        slug: "postgres-as-the-job-queue",
+        title: "Postgres as a job queue: claim, timeout and DLQ, no Redis",
+      },
+      {
+        slug: "liveness-for-atomic-claims",
+        title: "Job stuck in PROCESSING? Liveness for atomic Postgres claims",
+      },
+      {
+        slug: "at-most-once-llm-tool-calls",
+        title: "Idempotent LLM function calling: each tool call at most once",
+      },
+      {
+        slug: "razorpay-webhook-keyed-on-the-event",
+        title: "Razorpay webhook idempotency: key the event, not the payment",
+      },
+      {
+        slug: "rupee-lakh-formatting-and-gst-paisa-rounding",
+        title: "Formatting rupees in JavaScript: lakhs and paise",
+      },
+      {
+        slug: "prisma-generate-does-not-run-migrations",
+        title: "prisma generate does not run migrations",
+      },
+      {
+        slug: "the-test-suite-that-wrote-to-production",
+        title: "The test suite that wrote to production",
+      },
+    ],
     image: "/Images/khatago/landing.png",
     isShowcase: true,
     tags: [

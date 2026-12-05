@@ -2,7 +2,7 @@
 title: "Job stuck in PROCESSING? Liveness for atomic Postgres claims"
 description: "A job stuck in PROCESSING means the claim has no way back out. How KhataGO ages claims, bounds wait times and releases on every path, including a throw."
 image: "/Images/portfolio1.png"
-date: "2026-10-19"
+date: "2026-12-05"
 readTime: "8 min read"
 featured: false
 llmsTopic: "Liveness for atomic Postgres claims (jobs stuck in PROCESSING)"
@@ -21,7 +21,7 @@ seoKeywords:
 ---
 
 <p><strong>Short answer:</strong> A job gets stuck in <code>PROCESSING</code> when the claim that moved it there has no way back out. An atomic <code>UPDATE … WHERE status = &#39;PENDING&#39;</code> guarantees only one worker wins; it says nothing about what happens when that worker dies. The fix is to record <em>when</em> the claim was taken, let any worker take over a claim older than a known window, bound the number of takeovers, and make sure every path out of the work, including a throw, releases the claim.</p>
-<p>I got each of those wrong once in KhataGO, a WhatsApp bookkeeping app I built. This is what each mistake looked like and what the code does now.</p>
+<p>I got each of those wrong once in <a href="/portfolio/khatago">KhataGO</a>, a WhatsApp bookkeeping app I built. This is what each mistake looked like and what the code does now.</p>
 <h2>The claim that was correct</h2>
 <p>Every inbound WhatsApp message becomes a row in a Postgres table. Meta delivers at least once, so the row has <code>waMessageId String? @unique</code> (<code>prisma/schema.prisma</code>). A second delivery hits the constraint and gets acknowledged without a second row. The integration test fires eight concurrent deliveries of the same message id and asserts that one row is written and every caller gets a 202 (<code>tests/integration/whatsapp-webhook.integration.test.ts</code>).</p>
 <p>Then something has to run the AI step on that row, and only one process may do it. The first version was this:</p>

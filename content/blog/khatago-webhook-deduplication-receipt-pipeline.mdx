@@ -24,7 +24,7 @@ seoKeywords:
 ---
 
 <p>Meta's WhatsApp Cloud API will deliver the same webhook more than once. That is documented behaviour, not a bug — if your endpoint is slow to respond, they assume it did not arrive and send it again.</p>
-<p>KhataGO turns WhatsApp messages into bookkeeping entries. A duplicate webhook means a duplicate ledger row, which means someone's accounts are wrong. So deduplication is not a nice-to-have; it is the first thing the handler does.</p>
+<p><a href="/portfolio/khatago">KhataGO</a> turns WhatsApp messages into bookkeeping entries. A duplicate webhook means a duplicate ledger row, which means someone's accounts are wrong. So deduplication is not a nice-to-have; it is the first thing the handler does.</p>
 <p>The obvious tool is Redis. <code>SETNX</code> the message id, TTL it, skip if the key exists. I wrote that in an early draft of this very post.</p>
 <p><strong>KhataGO has no Redis.</strong> Not "we removed it" — it never had any. <code>grep -c redis package.json</code> returns <code>0</code>.</p>
 <p>Here is why, and what it bought.</p>
