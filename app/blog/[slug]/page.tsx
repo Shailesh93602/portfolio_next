@@ -51,18 +51,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       "Software Engineer",
     ],
     authors: [{ name: "Shailesh Chaudhari", url: `${SITE_URL}/about` }],
+    // A page's openGraph replaces the layout's whole object, so url/siteName/locale
+    // are restated. One card per post: post.image, as twitter:image and the JSON-LD use.
     openGraph: {
       title,
       description,
       type: "article",
+      url: `${SITE_URL}/blog/${slug}`,
+      siteName: META_DEFAULTS.siteName,
+      locale: "en_US",
       publishedTime: post.date,
-      authors: ["Shailesh Chaudhari"],
+      modifiedTime: post.lastModified || post.date,
+      authors: [`${SITE_URL}/about`],
       tags: post.tags,
       images: [
         {
-          url: `/api/og?title=${encodeURIComponent(post.title)}&type=blog`,
-          width: 1200,
-          height: 630,
+          url: post.image,
+          // Only the generated card has a known size; a real cover might not.
+          ...(post.image.startsWith("/api/og")
+            ? { width: 1200, height: 630 }
+            : {}),
           alt: post.title,
         },
       ],

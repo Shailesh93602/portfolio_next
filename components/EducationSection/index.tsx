@@ -8,10 +8,10 @@ import { education, itemVariants } from "@/constants";
 export function EducationSection() {
   return (
     <motion.div variants={itemVariants}>
-      <h3 className="mb-8 flex items-center text-2xl font-semibold text-foreground">
+      <h2 className="mb-8 flex items-center text-2xl font-semibold text-foreground">
         <GraduationCapIcon className="mr-3 h-7 w-7 text-primary" />
         Education
-      </h3>
+      </h2>
 
       <div className="relative pl-8">
         <div className="absolute bottom-0 left-3 top-0 w-0.5 bg-gradient-to-b from-primary via-primary/50 to-transparent" />
@@ -35,9 +35,9 @@ export function EducationSection() {
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h4 className="mb-1 text-xl font-bold text-foreground transition-colors group-hover:text-primary">
+                      <h3 className="mb-1 text-xl font-bold text-foreground transition-colors group-hover:text-primary">
                         {edu.degree}
-                      </h4>
+                      </h3>
                       <p className="font-medium text-muted-foreground">
                         {edu.institution}
                       </p>

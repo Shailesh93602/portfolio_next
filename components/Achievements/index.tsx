@@ -25,10 +25,10 @@ export default function AchievementsSection() {
 
   return (
     <motion.div variants={itemVariants}>
-      <h3 className="mb-6 flex items-center text-2xl font-semibold text-foreground">
+      <h2 className="mb-6 flex items-center text-2xl font-semibold text-foreground">
         <TrophyIcon className="mr-2 h-6 w-6 text-primary" />
         Achievements
-      </h3>
+      </h2>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {achievements.map((achievement, index) => (
@@ -42,9 +42,9 @@ export default function AchievementsSection() {
               <div className="flex items-start">
                 {getIcon(achievement.iconName)}
                 <div>
-                  <h4 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-lg font-semibold text-foreground">
                     {achievement.title}
-                  </h4>
+                  </h3>
                   <p className="text-muted-foreground">
                     {achievement.description}
                   </p>

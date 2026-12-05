@@ -27,6 +27,10 @@ export const SEO_KEYWORDS = [
 
 export const SITE_URL = "https://shaileshchaudhari.vercel.app";
 
+/** What the blog is about, said once: /blogs og/twitter, its Blog JSON-LD and the RSS channel. */
+export const BLOG_DESCRIPTION =
+  "Engineering write-ups by Shailesh Chaudhari on real bugs from his own projects: idempotency, concurrency, job queues, LLM tool calls, deploys and test safety.";
+
 export const BLOG_CATEGORIES = [
   "Web Development",
   "Full Stack",

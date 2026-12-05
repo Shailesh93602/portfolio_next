@@ -105,6 +105,14 @@ test.describe("Every route carries a complete head", () => {
 
       expect(m.ogTitle, `${route} has no og:title`).toBeTruthy();
       expect(m.ogType, `${route} has no og:type`).toBeTruthy();
+      // A page-level openGraph replaces the layout's; posts lost og:url that way.
+      expect(m.ogUrl, `${route} og:url differs from canonical`).toBe(
+        m.canonical
+      );
+      // Bing reads "nocache" as noarchive; nothing here wants that.
+      expect(m.html, `${route} robots meta says nocache`).not.toMatch(
+        /<meta name="robots" content="[^"]*nocache/
+      );
     });
   }
 });

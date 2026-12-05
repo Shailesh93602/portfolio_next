@@ -1,40 +1,7 @@
 export { metadata } from "./metadata";
 import BlogsContent from "./BlogsContent";
-import { SITE_URL, BLOG_AUTHOR } from "@/lib/blog-constants";
 import { publishedPosts, getAllTags, withoutBody } from "@/lib/blog-data";
-import { personRef } from "@/lib/structured-data";
-
-const blogListSchema = {
-  "@context": "https://schema.org",
-  "@type": "Blog",
-  "@id": `${SITE_URL}/blogs`,
-  url: `${SITE_URL}/blogs`,
-  name: `${BLOG_AUTHOR.name}'s Blog`,
-  description:
-    "Engineering write-ups by Shailesh Chaudhari on webhook idempotency, concurrency, RAG guardrails and tests that prove real outcomes.",
-  author: personRef,
-  breadcrumb: {
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Blog",
-        item: `${SITE_URL}/blogs`,
-      },
-    ],
-  },
-  blogPost: publishedPosts.slice(0, 10).map((p) => ({
-    "@type": "BlogPosting",
-    headline: p.title,
-    description: p.description,
-    url: `${SITE_URL}/blog/${p.slug}`,
-    datePublished: p.date,
-    author: personRef,
-    keywords: p.tags.join(", "),
-  })),
-};
+import { blogListSchema } from "./schema";
 
 export default function BlogPage() {
   const allTags = getAllTags();

@@ -15,10 +15,10 @@ export function ExperienceSection() {
 
   return (
     <motion.div variants={itemVariants}>
-      <h3 className="mb-8 flex items-center text-2xl font-semibold text-foreground">
+      <h2 className="mb-8 flex items-center text-2xl font-semibold text-foreground">
         <BriefcaseIcon className="mr-3 h-7 w-7 text-primary" />
         Professional Experience
-      </h3>
+      </h2>
 
       <div className="relative pl-8">
         {/* vertical line */}
@@ -55,9 +55,9 @@ export function ExperienceSection() {
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <div className="mb-1 flex items-center gap-3">
-                        <h4 className="text-xl font-bold text-foreground transition-colors group-hover:text-primary">
+                        <h3 className="text-xl font-bold text-foreground transition-colors group-hover:text-primary">
                           {exp.title}
-                        </h4>
+                        </h3>
                         {isInternship(exp.title) && (
                           <Badge
                             variant="outline"

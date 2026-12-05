@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { SITE_URL, META_DEFAULTS } from "@/lib/blog-constants";
+import {
+  BLOG_DESCRIPTION,
+  SITE_URL,
+  META_DEFAULTS,
+} from "@/lib/blog-constants";
 import { PROFILE_META } from "@/lib/profile";
 
 // True 1200×630 social card (the shailesh.webp portrait pillar-boxes).
 const ogImageUrl = `${SITE_URL}/api/og?title=${encodeURIComponent(
   "Blog — Shailesh Chaudhari"
 )}&type=page&description=${encodeURIComponent(
-  "Technical writing on Next.js, Node.js, and production engineering"
+  "Real bugs from his own projects, and the fixes"
 )}`;
 
 export const metadata: Metadata = {
@@ -22,24 +26,20 @@ export const metadata: Metadata = {
   authors: [
     {
       name: "Shailesh Chaudhari",
-      url: `${SITE_URL}/blogs`,
+      url: `${SITE_URL}/about`,
     },
   ],
   generator: "Next.js",
   keywords: [
     "Shailesh Chaudhari Blog",
-    "Web Development Articles",
-    "MERN Stack Tutorials",
     "Software Engineering Blog",
-    "Full Stack Development",
-    "Technical Writing",
-    "Coding Tutorials",
-    "Development Tips",
-    "Programming Insights",
-    "React Development",
-    "Node.js Tutorials",
-    "JavaScript Articles",
-    "TypeScript Guides",
+    "Backend Engineering",
+    "Idempotency",
+    "Concurrency",
+    "PostgreSQL",
+    "Node.js",
+    "TypeScript",
+    "Testing",
   ],
   referrer: "origin-when-cross-origin",
   creator: "Shailesh Chaudhari",
@@ -58,8 +58,7 @@ export const metadata: Metadata = {
     type: "website",
     url: `${SITE_URL}/blogs`,
     title: "Blog — Shailesh Chaudhari",
-    description:
-      "Technical articles on Next.js, Node.js, authentication, Stripe, and software engineering from real project experience.",
+    description: BLOG_DESCRIPTION,
     siteName: META_DEFAULTS.siteName,
     images: [
       {
@@ -74,12 +73,11 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Blog — Shailesh Chaudhari",
-    description:
-      "Technical articles on Next.js, NestJS, DSA, and real lessons from production engineering.",
+    description: BLOG_DESCRIPTION,
     images: [ogImageUrl],
     site: META_DEFAULTS.twitterHandle,
     creator: META_DEFAULTS.twitterHandle,
   },
   category: "Technology",
-  classification: "Web Development Blog",
+  classification: "Software Engineering Blog",
 };

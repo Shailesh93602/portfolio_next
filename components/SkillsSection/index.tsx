@@ -54,17 +54,17 @@ export const SKILLS: Skill[] = [
 export default function SkillsSection() {
   return (
     <motion.div variants={itemVariants}>
-      <h3 className="mb-6 flex items-center text-2xl font-semibold text-foreground">
+      <h2 className="mb-6 flex items-center text-2xl font-semibold text-foreground">
         <CodeIcon className="mr-2 h-6 w-6 text-primary" />
         Skills
-      </h3>
+      </h2>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {SKILLS.map((skillCategory, index) => (
           <Card key={index} className="bg-background">
             <CardContent className="p-4">
-              <h4 className="mb-4 text-lg font-semibold text-foreground">
+              <h3 className="mb-4 text-lg font-semibold text-foreground">
                 {skillCategory.category}
-              </h4>
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {skillCategory.items.map((skill) => (
                   <motion.span

@@ -85,6 +85,12 @@ const BANNED: { pattern: RegExp; why: string }[] = [
   { pattern: /part-time software engineer/i, why: "old SEO keyword" },
   { pattern: /have a project in mind/i, why: "project-intake copy" },
   { pattern: /one-line description/i, why: "project-intake copy" },
+  // The /contact social card said "Remote-friendly" / "Remote, async-friendly"
+  // until 2026-12-05: a working-arrangement offer is availability framing.
+  {
+    pattern: /remote[- ]friendly|async-friendly/i,
+    why: "availability framing",
+  },
   { pattern: /reply time/i, why: "SLA promise" },
   { pattern: /under 48 hours|within 48 hours/i, why: "SLA promise" },
   { pattern: /start a conversation/i, why: "intake CTA" },

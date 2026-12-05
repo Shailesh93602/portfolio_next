@@ -61,7 +61,7 @@ describe("SkillsSection", () => {
   it("renders every category and every skill", () => {
     const { container } = render(<SkillsSection />);
     expect(
-      Array.from(container.querySelectorAll("h4")).map((h) => h.textContent)
+      Array.from(container.querySelectorAll("h3")).map((h) => h.textContent)
     ).toEqual(SKILLS.map((c) => c.category));
     for (const skill of SKILLS.flatMap((c) => c.items)) {
       expect(screen.getByText(skill)).toBeInTheDocument();

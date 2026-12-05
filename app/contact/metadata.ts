@@ -3,25 +3,23 @@ import { SITE_URL, META_DEFAULTS } from "@/lib/blog-constants";
 import { PROFILE } from "@/lib/profile";
 
 const contactTitle = `Contact ${PROFILE.name.full}`;
+const contactDescription = `Get in touch about backend and full-stack engineering. I build in Next.js, Node.js and TypeScript. Based in ${PROFILE.location.displayShort}.`;
 
 // True 1200×630 social card (the shailesh.webp portrait pillar-boxes).
 const ogImageUrl = `${SITE_URL}/api/og?title=${encodeURIComponent(
   contactTitle
-)}&type=page&description=${encodeURIComponent(
-  "Backend & full-stack engineering — remote-friendly"
-)}`;
+)}&type=page&description=${encodeURIComponent("Email or the contact form")}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: contactTitle,
-  description: `Get in touch about backend and full-stack engineering. I build in Next.js, Node.js and TypeScript. Based in ${PROFILE.location.displayShort}.`,
+  description: contactDescription,
   alternates: {
     canonical: `${SITE_URL}/contact`,
   },
   robots: {
     index: true,
     follow: true,
-    nocache: true,
     googleBot: {
       index: true,
       follow: true,
@@ -42,8 +40,7 @@ export const metadata: Metadata = {
     type: "website",
     url: `${SITE_URL}/contact`,
     title: "Contact Shailesh Chaudhari",
-    description:
-      "Backend and full-stack engineering. Next.js, Node.js, TypeScript, real-time systems. Remote-friendly.",
+    description: contactDescription,
     images: [
       {
         url: ogImageUrl,
@@ -56,8 +53,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Contact Shailesh Chaudhari",
-    description:
-      "Backend and full-stack engineering in Next.js / Node.js. Remote, async-friendly.",
+    description: contactDescription,
     images: [ogImageUrl],
     site: META_DEFAULTS.twitterHandle,
     creator: META_DEFAULTS.twitterHandle,
