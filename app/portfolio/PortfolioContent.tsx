@@ -8,7 +8,7 @@ import { XIcon, SearchIcon, FilterIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fadeIn, staggerContainer } from "@/lib/animations";
+import { staggerContainer } from "@/lib/animations";
 import { projects } from "@/constants/projects";
 
 const itemVariants = {
@@ -59,12 +59,9 @@ export function PortfolioContent() {
 
   return (
     <div className="container py-24">
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={fadeIn(0.2)}
-        className="mb-16 text-center"
-      >
+      {/* LCP: no opacity:0 in the server HTML; transform-only CSS entrance
+          (__tests__/lcp-visible-first-paint.test.tsx). */}
+      <div className="mb-16 text-center motion-safe:animate-[rise-in_0.5s_ease-out]">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           My <span className="italic text-primary">Projects</span>
         </h1>
@@ -72,10 +69,12 @@ export function PortfolioContent() {
           Real projects, with the architecture and the bugs written up — from
           distributed systems to AI inside products.
         </p>
-      </motion.div>
+      </div>
 
+      {/* initial={false}: first paint is the visible state (the first card
+          image is the mobile LCP); filtering still animates. */}
       <motion.div
-        initial="hidden"
+        initial={false}
         animate="visible"
         variants={staggerContainer(0.1)}
       >
@@ -85,7 +84,7 @@ export function PortfolioContent() {
             <SearchIcon className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
             <Input
               placeholder="Search projects by name, tech, or description..."
-              className="h-14 rounded-2xl border-border bg-card/50 pl-12 text-lg transition-all group-focus-within:border-primary/50"
+              className="h-14 rounded-2xl border-input bg-card/50 pl-12 text-lg transition-all group-focus-within:border-primary/50"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -132,7 +131,7 @@ export function PortfolioContent() {
           </div>
         </motion.div>
 
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="popLayout" initial={false}>
           {filteredProjects.length === 0 ? (
             <motion.div
               key="no-results"
@@ -146,7 +145,7 @@ export function PortfolioContent() {
                 <SearchIcon className="h-8 w-8 text-muted-foreground" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xl font-bold">No projects found</h3>
+                <h2 className="text-xl font-bold">No projects found</h2>
                 <p className="text-muted-foreground">
                   Try adjusting your search or filters to broaden your results.
                 </p>
@@ -168,7 +167,7 @@ export function PortfolioContent() {
               variants={staggerContainer(0.05)}
               className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3"
             >
-              {filteredProjects.map((project) => {
+              {filteredProjects.map((project, index) => {
                 const isShowcase = project.isShowcase;
                 return (
                   <motion.div
@@ -188,6 +187,10 @@ export function PortfolioContent() {
                             alt={project.title}
                             fill
                             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            // The first card's image is the LCP element on a
+                            // phone; lazy-loading it cost ~4s of load delay.
+                            preload={index === 0}
+                            fetchPriority={index === 0 ? "high" : undefined}
                             // Real screenshots crop happily; a branded /api/og
                             // cover carries the project name as *text*, and the
                             // narrow (non-showcase) slot is 1.6:1 against the
@@ -210,9 +213,9 @@ export function PortfolioContent() {
                         </div>
                         <CardContent className="flex-1 p-8">
                           <div className="mb-4 flex items-start justify-between">
-                            <h3 className="text-2xl font-bold transition-colors group-hover:text-primary">
+                            <h2 className="text-2xl font-bold transition-colors group-hover:text-primary">
                               {project.title}
-                            </h3>
+                            </h2>
                           </div>
                           <p className="mb-8 line-clamp-3 font-medium leading-relaxed text-muted-foreground">
                             {project.description}

@@ -18,14 +18,17 @@ export default function BlogPage() {
       {/*
         SEO-only index of every post. Rendered server-side so crawlers (and
         recruiters) see every title + link even when the client-side filter
-        view only paginates a subset. Visually hidden with sr-only.
+        view only paginates a subset. Visually hidden with sr-only, so its
+        links are out of the tab order (WCAG 2.4.7); the cards repeat them.
       */}
       <nav aria-label="All blog posts" className="sr-only">
         <h2>All blog posts</h2>
         <ul>
           {posts.map((p) => (
             <li key={p.slug}>
-              <a href={`/blog/${p.slug}`}>{p.title}</a>
+              <a href={`/blog/${p.slug}`} tabIndex={-1}>
+                {p.title}
+              </a>
               <time dateTime={p.date}>{p.date}</time>
               <p>{p.description}</p>
             </li>

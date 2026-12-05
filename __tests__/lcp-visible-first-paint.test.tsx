@@ -5,6 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import AboutContent from "@/app/about/AboutContent";
 import HomeContent from "@/app/HomeContent";
+import BlogsContent from "@/app/blogs/BlogsContent";
+import ContactContent from "@/app/contact/ContactContent";
+import { PortfolioContent } from "@/app/portfolio/PortfolioContent";
+import { getAllTags, publishedPosts, withoutBody } from "@/lib/blog-data";
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+}));
 
 // Chrome does not count an opacity:0 element as painted, so an LCP candidate
 // hidden in the server HTML waits for JS or an animation before it counts.
@@ -60,6 +68,73 @@ describe("LCP candidates render visible from the first paint", () => {
       expect(start).toBeGreaterThan(-1);
       const body = css.slice(start, css.indexOf("\n  }\n", start));
       expect(body).not.toMatch(/opacity:\s*0(\.0*)?\s*;/);
+    }
+  });
+});
+
+// Live mobile LCP 2026-12-05: /contact 4.63s, /blogs 3.06s, /portfolio 6.34s,
+// each waiting on an opacity:0 framer-motion wrapper (and a lazy image).
+describe("LCP candidates on /contact, /blogs and /portfolio", () => {
+  it("/contact: heading and intro have no opacity:0 ancestor", () => {
+    const doc = parse(renderToStaticMarkup(<ContactContent />));
+    const intro = Array.from(doc.querySelectorAll("p")).find((p) =>
+      p.textContent?.includes("Questions about my work")
+    );
+    expect(intro).toBeDefined();
+    expect(hiddenAncestors(doc.querySelector("h1"))).toEqual([]);
+    expect(hiddenAncestors(intro ?? null)).toEqual([]);
+    // The form below it is not hidden either.
+    expect(hiddenAncestors(doc.querySelector("form"))).toEqual([]);
+  });
+
+  it("/blogs: heading, intro and the first card have no opacity:0 ancestor", () => {
+    const doc = parse(
+      renderToStaticMarkup(
+        <BlogsContent
+          posts={publishedPosts.map(withoutBody)}
+          allTags={getAllTags()}
+        />
+      )
+    );
+    const intro = doc.querySelector("h1 + p");
+    expect(intro).not.toBeNull();
+    expect(hiddenAncestors(doc.querySelector("h1"))).toEqual([]);
+    expect(hiddenAncestors(intro)).toEqual([]);
+  });
+
+  it("/portfolio: the first card image is visible, preloaded and high priority", () => {
+    const doc = parse(renderToStaticMarkup(<PortfolioContent />));
+    const imgs = Array.from(doc.querySelectorAll("main img, img"));
+    expect(imgs.length).toBeGreaterThan(1);
+    const first = imgs[0];
+    expect(hiddenAncestors(first)).toEqual([]);
+    expect(hiddenAncestors(doc.querySelector("h1"))).toEqual([]);
+    expect(first.getAttribute("loading")).not.toBe("lazy");
+    expect(first.getAttribute("fetchpriority")).toBe("high");
+    // Only the first: eager-loading every card would compete with it.
+    expect(imgs[1].getAttribute("loading")).toBe("lazy");
+  });
+
+  it("their CSS entrance keyframes never start at opacity 0", () => {
+    const read = (f: string) =>
+      fs.readFileSync(path.join(process.cwd(), f), "utf8");
+    const css = read("app/globals.css");
+    for (const file of [
+      "app/contact/ContactContent.tsx",
+      "app/blogs/BlogsContent.tsx",
+      "app/portfolio/PortfolioContent.tsx",
+    ]) {
+      const names = Array.from(
+        read(file).matchAll(/animate-\[([a-z-]+)_/g),
+        (m) => m[1]
+      );
+      expect(names.length).toBeGreaterThan(0);
+      for (const name of names) {
+        const start = css.indexOf(`@keyframes ${name} {`);
+        expect(start).toBeGreaterThan(-1);
+        const body = css.slice(start, css.indexOf("\n  }\n", start));
+        expect(body).not.toMatch(/opacity:\s*0(\.0*)?\s*;/);
+      }
     }
   });
 });

@@ -35,6 +35,16 @@ const ROUTES = [
 
 const THEMES: Array<"light" | "dark"> = ["light", "dark"];
 
+// 2.2 adds target-size (2.5.8) for axe; 2.4.11 is checked in "keyboard" below.
+const WCAG_TAGS = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22a",
+  "wcag22aa",
+];
+
 async function setTheme(page: Page, theme: "light" | "dark") {
   await page.evaluate((t) => {
     localStorage.setItem("theme", t);
@@ -76,7 +86,7 @@ async function settleAnimations(page: Page) {
   await page.waitForTimeout(150);
 }
 
-test.describe("WCAG 2.1 AA — axe-core scan across public routes", () => {
+test.describe("WCAG 2.2 AA — axe-core scan across public routes", () => {
   for (const route of ROUTES) {
     for (const theme of THEMES) {
       test(`${route} — ${theme} theme has no axe violations`, async ({
@@ -86,7 +96,7 @@ test.describe("WCAG 2.1 AA — axe-core scan across public routes", () => {
         await setTheme(page, theme);
 
         const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .withTags(WCAG_TAGS)
           // color-contrast is now ENFORCED (POR-1): the purple brand was
           // decoupled into `--primary` (tuned for text/accents on the page
           // background) and `--primary-solid` (dark enough for white text on
@@ -131,5 +141,100 @@ test.describe("WCAG 2.1 AA — axe-core scan across public routes", () => {
         expect(serious.length).toBe(0);
       });
     }
+  }
+});
+
+// "covered": every sample point hits the fixed navbar or nothing (sr-only).
+async function focusedVisibility(page: Page) {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body) return null;
+    const nav = Array.from(document.querySelectorAll("nav")).find(
+      (n) => getComputedStyle(n).position === "fixed"
+    );
+    const label = (el.textContent || el.getAttribute("aria-label") || "")
+      .trim()
+      .slice(0, 50);
+    if (nav?.contains(el)) return { label, covered: false };
+    const r = el.getBoundingClientRect();
+    const xs = [r.left + 2, r.left + r.width / 2, r.right - 2];
+    const ys = [r.top + 2, r.top + r.height / 2, r.bottom - 2];
+    let seen = 0;
+    for (const x of xs)
+      for (const y of ys) {
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && !nav?.contains(hit)) seen++;
+      }
+    return { label, covered: seen === 0 };
+  });
+}
+
+test.describe("keyboard — focus is never hidden (WCAG 2.4.7 / 2.4.11)", () => {
+  // Shift+Tab scrolls the target to the top edge, under the 64px fixed navbar
+  // unless <html> has scroll-padding-top.
+  for (const route of ["/about", "/contact", "/engineering"]) {
+    test(`${route}: reverse tabbing never parks focus under the navbar`, async ({
+      page,
+    }) => {
+      await page.goto(route, { waitUntil: "networkidle" });
+      await settleAnimations(page);
+      await page.evaluate(() => {
+        const all = Array.from(
+          document.querySelectorAll<HTMLElement>("main a[href], main button")
+        );
+        all[all.length - 1]?.focus();
+      });
+      const hidden: string[] = [];
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const v = await focusedVisibility(page);
+        if (!v) break;
+        if (v.covered) hidden.push(v.label);
+      }
+      expect(hidden).toEqual([]);
+    });
+  }
+
+  // /blogs' sr-only crawler index used to take six invisible Tab stops.
+  test("/blogs: forward tabbing never lands on an invisible link", async ({
+    page,
+  }) => {
+    await page.goto("/blogs", { waitUntil: "networkidle" });
+    await settleAnimations(page);
+    const hidden: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      const v = await focusedVisibility(page);
+      if (v?.covered) hidden.push(v.label);
+    }
+    expect(hidden).toEqual([]);
+  });
+});
+
+test.describe("contact form — error state", () => {
+  // Validation messages only exist after a failed submit, so the route scan
+  // above never saw them. text-red-500 on white is 3.76:1 (AA needs 4.5:1).
+  for (const theme of THEMES) {
+    test(`errors meet contrast and are tied to their fields (${theme})`, async ({
+      page,
+    }) => {
+      await page.goto("/contact", { waitUntil: "networkidle" });
+      await setTheme(page, theme);
+      await page.getByRole("button", { name: "Send Message" }).click();
+      const name = page.locator("#fullName");
+      await expect(name).toHaveAttribute("aria-invalid", "true");
+      await expect(name).toHaveAttribute("aria-required", "true");
+      await expect(name).toHaveAttribute("aria-describedby", "fullName-error");
+      await expect(page.locator("#fullName-error")).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .include("form")
+        .withTags(WCAG_TAGS)
+        .analyze();
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.length}`)
+      ).toEqual([]);
+    });
   }
 });

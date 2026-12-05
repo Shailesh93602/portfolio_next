@@ -100,13 +100,18 @@ export default function BlogsContent({ posts, allTags }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-background/95">
       <div className="container mx-auto px-4 py-12 md:py-16">
+        {/* initial={false}: the heading and intro are the LCP element
+            (__tests__/lcp-visible-first-paint.test.tsx). */}
         <motion.div
-          initial="hidden"
+          initial={false}
           animate="visible"
           variants={containerVariants}
           className="mx-auto max-w-7xl"
         >
-          <motion.div variants={pageTransition} className="mb-12 text-center">
+          <motion.div
+            variants={pageTransition}
+            className="mb-12 text-center motion-safe:animate-[rise-in_0.5s_ease-out]"
+          >
             <h1 className="mb-4 bg-gradient-to-r from-[hsl(var(--hero-gradient-from))] to-[hsl(var(--hero-gradient-to))] bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
               Latest Blog Posts
             </h1>

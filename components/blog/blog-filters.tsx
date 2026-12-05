@@ -31,7 +31,7 @@ export function BlogFilters({
           placeholder="Search posts..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="border-border/50 bg-background/50 transition-colors focus:border-primary/50"
+          className="border-input bg-background/50 transition-colors focus:border-primary/50"
         />
 
         <div className="flex flex-wrap gap-2">

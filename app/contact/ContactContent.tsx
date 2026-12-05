@@ -48,6 +48,9 @@ interface InputFieldProps {
   rules?: RegisterOptions<FormData, keyof FormData>;
   error?: string;
   register: UseFormRegister<FormData>;
+  /** The form is noValidate, so "required" must be stated to assistive tech. */
+  required?: boolean;
+  autoComplete?: string;
 }
 
 const InputField: React.FC<InputFieldProps> = ({
@@ -57,6 +60,8 @@ const InputField: React.FC<InputFieldProps> = ({
   rules,
   error,
   register,
+  required,
+  autoComplete,
 }) => {
   const errorId = `${name}-error`;
   return (
@@ -70,15 +75,21 @@ const InputField: React.FC<InputFieldProps> = ({
       <input
         id={name}
         type={type}
+        aria-required={required ? "true" : undefined}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={error ? errorId : undefined}
+        autoComplete={autoComplete}
         {...register(name, rules)}
         className={`w-full rounded-md border bg-background px-4 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary ${
-          error ? "border-red-500" : "border-gray-700"
+          error ? "border-destructive-accent" : "border-input"
         }`}
       />
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-red-500">
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-1 text-sm text-destructive-accent"
+        >
           {error}
         </p>
       )}
@@ -195,13 +206,9 @@ export const ContactContent: React.FC = () => {
 
   return (
     <div className="container py-24">
-      <motion.section
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true }}
-        variants={fadeIn(0.2)}
-        className="mb-16 text-center"
-      >
+      {/* LCP: no opacity:0 in the server HTML; transform-only CSS entrance
+          (__tests__/lcp-visible-first-paint.test.tsx). */}
+      <section className="mb-16 text-center motion-safe:animate-[rise-in_0.5s_ease-out]">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Contact <span className="text-primary">Me</span>
         </h1>
@@ -209,10 +216,10 @@ export const ContactContent: React.FC = () => {
           Questions about my work, or just want to talk engineering? Send a
           message and I&apos;ll get back to you.
         </p>
-      </motion.section>
+      </section>
 
       <motion.div
-        initial="hidden"
+        initial={false}
         whileInView="visible"
         viewport={{ once: true }}
         variants={staggerContainer(0.1)}
@@ -286,11 +293,16 @@ export const ContactContent: React.FC = () => {
             className="space-y-6"
             noValidate
           >
+            <p className="text-sm text-muted-foreground">
+              Fields marked * are required.
+            </p>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <InputField
                 label="Full Name *"
                 name="fullName"
                 type="text"
+                required
+                autoComplete="name"
                 rules={{ required: "Full name is required" }}
                 error={errors.fullName?.message}
                 register={register}
@@ -299,6 +311,8 @@ export const ContactContent: React.FC = () => {
                 label="Email Address *"
                 name="email"
                 type="email"
+                required
+                autoComplete="email"
                 rules={{
                   required: "Email is required",
                   pattern: {
@@ -315,6 +329,7 @@ export const ContactContent: React.FC = () => {
                 label="Phone Number"
                 name="phoneNumber"
                 type="tel"
+                autoComplete="tel"
                 rules={{
                   // Optional field; when present it must be a plausible number
                   // in ANY common format — "+91 93130 26530" included. The old
@@ -331,6 +346,7 @@ export const ContactContent: React.FC = () => {
                 label="Subject *"
                 name="subject"
                 type="text"
+                required
                 rules={{ required: "Subject is required" }}
                 error={errors.subject?.message}
                 register={register}
@@ -345,6 +361,7 @@ export const ContactContent: React.FC = () => {
               </label>
               <Textarea
                 id="message"
+                aria-required="true"
                 aria-invalid={errors.message ? "true" : undefined}
                 aria-describedby={errors.message ? "message-error" : undefined}
                 {...register("message", {
@@ -355,14 +372,14 @@ export const ContactContent: React.FC = () => {
                   },
                 })}
                 className={`min-h-[150px] ${
-                  errors.message ? "border-red-500" : ""
+                  errors.message ? "border-destructive-accent" : ""
                 }`}
               />
               {errors.message && (
                 <p
                   id="message-error"
                   role="alert"
-                  className="mt-1 text-sm text-red-500"
+                  className="mt-1 text-sm text-destructive-accent"
                 >
                   {errors.message.message}
                 </p>
