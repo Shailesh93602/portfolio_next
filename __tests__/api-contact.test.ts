@@ -137,4 +137,59 @@ describe("POST /api/contact", () => {
       delete process.env.RESEND_API_KEY;
     }
   });
+
+  // A cross-site page can send text/plain or a form encoding without a CORS
+  // preflight, and request.json() would parse it. Each victim's browser is a
+  // fresh IP, so the per-IP limit cannot stop it; the content type can.
+  it("refuses a body that is not application/json (415), and sends nothing", async () => {
+    process.env.RESEND_API_KEY = "re_test_key";
+    mockSend.mockClear();
+    try {
+      for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
+        const res = await POST(
+          makeRequest(validBody, { "Content-Type": type })
+        );
+        expect(res.status).toBe(415);
+      }
+      expect(mockSend).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.RESEND_API_KEY;
+    }
+  });
+
+  it("refuses another site's Origin (403) and accepts its own", async () => {
+    process.env.RESEND_API_KEY = "re_test_key";
+    mockSend.mockClear();
+    try {
+      const evil = await POST(
+        makeRequest(validBody, {
+          Origin: "https://evil.example",
+          "x-forwarded-for": "7.7.7.7",
+        })
+      );
+      expect(evil.status).toBe(403);
+      expect(mockSend).not.toHaveBeenCalled();
+
+      const own = await POST(
+        makeRequest(validBody, {
+          Origin: "http://localhost",
+          "x-forwarded-for": "7.7.7.8",
+        })
+      );
+      expect(own.status).toBe(200);
+      expect(mockSend).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.RESEND_API_KEY;
+    }
+  });
+
+  it("refuses an email address longer than RFC 5321 allows", async () => {
+    const res = await POST(
+      makeRequest(
+        { ...validBody, email: `${"a".repeat(250)}@example.com` },
+        { "x-forwarded-for": "8.8.8.1" }
+      )
+    );
+    expect(res.status).toBe(400);
+  });
 });

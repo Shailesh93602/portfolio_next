@@ -16,7 +16,7 @@ const contactSchema = z.object({
     .min(1, "Name is required")
     .max(120)
     .regex(singleLine, "Name must be one line"),
-  email: z.string().email("Enter a valid email"),
+  email: z.string().max(254).email("Enter a valid email"),
   phoneNumber: z.string().max(40).optional().or(z.literal("")),
   subject: z
     .string()
@@ -59,7 +59,31 @@ function checkRateLimit(ip: string): { ok: boolean; remaining: number } {
   return { ok: true, remaining: LIMIT - bucket.count };
 }
 
+// A cross-site text/plain POST skips the CORS preflight and request.json()
+// still parses it, so any visitor's browser could send mail from its own IP,
+// past the per-IP limit. Our form always sends JSON from this origin.
+function rejectCrossSite(request: Request): NextResponse | null {
+  const type = request.headers.get("content-type") ?? "";
+  if (!type.toLowerCase().startsWith("application/json")) {
+    return NextResponse.json(
+      { ok: false, error: "Content-Type must be application/json" },
+      { status: 415 }
+    );
+  }
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return NextResponse.json(
+      { ok: false, error: "Cross-site requests are not accepted" },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
 export async function POST(request: Request) {
+  const refused = rejectCrossSite(request);
+  if (refused) return refused;
+
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     request.headers.get("x-real-ip") ??

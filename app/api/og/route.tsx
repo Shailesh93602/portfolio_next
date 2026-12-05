@@ -149,7 +149,13 @@ export async function GET(request: NextRequest) {
       // A share card, not a page: keep it out of the index. Social scrapers
       // ignore X-Robots-Tag, and robots.txt still allows the fetch, which is
       // what lets Google read this header at all.
-      headers: { "X-Robots-Tag": "noindex" },
+      // next/og defaults to max-age=0, so every fetch re-rendered the PNG;
+      // the card is a pure function of its URL.
+      headers: {
+        "X-Robots-Tag": "noindex",
+        "Cache-Control":
+          "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+      },
     }
   );
 }
