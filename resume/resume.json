@@ -55,7 +55,7 @@
     },
     {
       "name": "EduScale",
-      "tagline": "real-time coding battles and AI learning platform",
+      "tagline": "real-time quiz battles and AI learning platform",
       "links": ["github.com/Shailesh93602/DevScale"],
       "bullets": [
         "Designed for horizontal scaling across Node.js instances: Socket.io Redis adapter for cross-instance pub/sub, a Redlock mutex on battle start, Elo matchmaking and Prometheus metrics.",

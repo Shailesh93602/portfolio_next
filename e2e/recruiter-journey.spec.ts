@@ -20,7 +20,11 @@ import { PROFILE } from "../lib/profile";
  */
 
 const SHOWCASE = projects.filter((p) => p.isShowcase);
-const showcaseWithBothLinks = SHOWCASE.find((p) => p.live && p.github);
+// A private repo renders as text, not a link, so it cannot be clicked: pick
+// the first showcase whose repository is public (KhataGO, now first, is not).
+const showcaseWithBothLinks = SHOWCASE.find(
+  (p) => p.live && p.github && !p.githubPrivate
+);
 
 /** The local part of the number kept OFF every public page. */
 const PHONE_LOCAL = PROFILE.contact.phone.replace(/\D/g, "").slice(-10);

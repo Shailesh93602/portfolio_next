@@ -253,5 +253,21 @@ describe("built resume artifacts", () => {
     for (const e of resume.experience) {
       expect(text).toContain(`(${e.start} - ${e.end})`);
     }
+    // Every project tagline, so a tagline fix cannot stop at the source.
+    for (const p of resume.projects) expect(text).toContain(p.tagline);
+  });
+
+  it("EduScale battles are quiz battles in the source and the compiled text", () => {
+    // EduScale's BattleQuestion is multiple choice (options + correct_answer);
+    // the canonical LaTeX resume says "real-time quiz battles". The portfolio
+    // said "coding battles" until 2026-12-06.
+    const edu = resume.projects.find((p) => p.name === "EduScale")!;
+    expect(edu.tagline).toMatch(/quiz battles/);
+    const txt = fs.readFileSync(
+      path.join(__dirname, "..", "resume", "resume.txt"),
+      "utf8"
+    );
+    expect(txt).toContain(`EduScale - ${edu.tagline}`);
+    expect(txt).not.toMatch(/coding battle/i);
   });
 });

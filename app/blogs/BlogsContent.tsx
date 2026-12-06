@@ -116,8 +116,8 @@ export default function BlogsContent({ posts, allTags }: Props) {
               Latest Blog Posts
             </h1>
             <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-              Insights, tutorials, and experiences from my journey in software
-              development and technology.
+              Write-ups of real bugs from my own projects: idempotency,
+              concurrency, job queues, LLM tool calls, deploys and test safety.
             </p>
           </motion.div>
 

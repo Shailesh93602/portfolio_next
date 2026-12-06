@@ -3,7 +3,7 @@ import { SITE_URL, META_DEFAULTS } from "@/lib/blog-constants";
 import { PROFILE } from "@/lib/profile";
 
 const contactTitle = `Contact ${PROFILE.name.full}`;
-const contactDescription = `Get in touch about backend and full-stack engineering. I build in Next.js, Node.js and TypeScript. Based in ${PROFILE.location.displayShort}.`;
+const contactDescription = `Get in touch about AI agents and backend systems. I build in TypeScript and Node.js. Based in ${PROFILE.location.displayShort}.`;
 
 // True 1200×630 social card (the shailesh.webp portrait pillar-boxes).
 const ogImageUrl = `${SITE_URL}/api/og?title=${encodeURIComponent(

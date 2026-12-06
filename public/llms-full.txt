@@ -264,6 +264,6 @@ Linear-time upload parsers (quadratic regexes and an n×m matcher) · Fuzzy part
 
 ## Contact
 
-Backend and full-stack engineering.
+AI agents and backend systems.
 Contact: https://shaileshchaudhari.vercel.app/contact
 What he works on: https://shaileshchaudhari.vercel.app/services

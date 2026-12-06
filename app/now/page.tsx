@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/blog-constants";
+import { KHATAGO_TOOL_COUNT } from "@/lib/claims";
 
 const TITLE = "What I'm doing now — Shailesh Chaudhari";
 const DESCRIPTION =
@@ -32,8 +33,8 @@ export const metadata: Metadata = {
   },
 };
 
-// Updated: 2026-09-05
-const lastUpdated = "September 5, 2026";
+// Updated: 2026-12-06
+const lastUpdated = "December 6, 2026";
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -83,11 +84,12 @@ export default function NowPage() {
             />
             <span>
               <strong className="font-semibold text-foreground">
-                Test-execution engine (Node.js):
+                Integrations service:
               </strong>{" "}
-              orchestrating concurrent browser and mobile runs across Playwright
-              / WebdriverIO / LambdaTest, plus a debug engine with breakpoints
-              and resume-from-checkpoint.
+              I built and own the multi-tenant integrations service (TypeScript,
+              Node.js): GitHub App, GitLab and Linear OAuth, a Slack bot and
+              webhooks, with OAuth state in Redis and tenants resolved by
+              installation id.
             </span>
           </li>
           <li className="flex gap-3">
@@ -97,12 +99,11 @@ export default function NowPage() {
             />
             <span>
               <strong className="font-semibold text-foreground">
-                Integrations engine and session control plane:
+                Session control plane and on-prem diagnostics:
               </strong>{" "}
-              GitHub App / GitLab / Linear OAuth and a Slack bot made
-              multi-tenant (OAuth state in Redis, tenants resolved by
-              installation id); on GKE, idempotent stop, request trace ids and a
-              diagnostics bundle for on-prem customers.
+              concurrent browser test sessions on GKE with first-terminal-wins
+              status ordering and an idempotent stop; cross-service trace ids,
+              stable error codes and a diagnostics bundle for on-prem customers.
             </span>
           </li>
           <li className="flex gap-3">
@@ -112,16 +113,36 @@ export default function NowPage() {
             />
             <span>
               <strong className="font-semibold text-foreground">
-                Live browser-session streaming:
+                Test-execution engine and live streaming:
               </strong>{" "}
-              noVNC proxied through a Node control plane over WebSockets, so a
-              running test can be watched and debugged from the dashboard.
+              concurrent browser and mobile runs across Playwright / WebdriverIO
+              / LambdaTest, watched live over WebSockets from the dashboard.
             </span>
           </li>
         </ul>
 
         <h2 className="mt-12 text-2xl font-bold">On the side</h2>
         <ul className="mt-4 space-y-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <li className="flex gap-3">
+            <span
+              aria-hidden
+              className="mt-2 block h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+            />
+            <span>
+              <strong className="font-semibold text-foreground">
+                <Link
+                  href="/portfolio/khatago"
+                  className="underline underline-offset-4"
+                >
+                  KhataGO
+                </Link>
+                :
+              </strong>{" "}
+              an AI bookkeeping agent on WhatsApp for Indian small businesses (
+              {KHATAGO_TOOL_COUNT} function-calling tools, English, Hindi and
+              Gujarati). It is live, and the first-shop pilot is starting.
+            </span>
+          </li>
           <li className="flex gap-3">
             <span
               aria-hidden
@@ -157,8 +178,9 @@ export default function NowPage() {
               <strong className="font-semibold text-foreground">
                 Where I go deep:
               </strong>{" "}
-              distributed systems, payment infrastructure, real-time platforms
-              and AI-pipeline backends — the themes the projects above and the{" "}
+              LLM agents whose tool calls must not run twice, multi-tenant
+              backends, queues and webhooks, and concurrent code that has to be
+              correct under retries — the themes the projects above and the{" "}
               <Link
                 href="/engineering"
                 className="underline underline-offset-4"

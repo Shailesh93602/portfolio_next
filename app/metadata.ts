@@ -6,12 +6,12 @@ import { SITE_URL, META_DEFAULTS } from "@/lib/blog-constants";
 // The old /Images/shailesh.webp is a 615×614 portrait photo — valid as an
 // avatar but produced pillar-boxed previews on Twitter/LinkedIn because the
 // declared meta dimensions (1200×630) didn't match the actual pixels.
-export const HOME_DESCRIPTION = `${PROFILE.name.full} is a ${PROFILE.role.title.toLowerCase()} at ${PROFILE.role.company} in ${PROFILE.location.currentCity}, India, building Node.js and TypeScript backends. Projects, write-ups and résumé.`;
+export const HOME_DESCRIPTION = `${PROFILE.name.full} is a ${PROFILE.role.title.toLowerCase()} at ${PROFILE.role.company} in ${PROFILE.location.currentCity}, India, building LLM agents and Node.js backends. Projects, write-ups and résumé.`;
 
 const ogImageUrl = `${SITE_URL}/api/og?title=${encodeURIComponent(
   "Shailesh Chaudhari"
 )}&type=page&description=${encodeURIComponent(
-  "Software Engineer at ContextQA · backend, distributed systems, webhook idempotency"
+  "Software Engineer at ContextQA · AI agents and backend systems"
 )}`;
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Shailesh Chaudhari — Software Engineer",
     description:
-      "Software Engineer at ContextQA (backend of core QA-automation product). Side projects explore distributed systems, AI pipelines, webhook idempotency.",
+      "Software Engineer at ContextQA: AI agents and backend systems. Built and owns a multi-tenant integrations service; runs KhataGO, a live WhatsApp AI bookkeeping agent.",
     url: SITE_URL,
     siteName: META_DEFAULTS.siteName,
     images: [
@@ -46,19 +46,21 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Shailesh Chaudhari — Software Engineer",
     description:
-      "Software Engineer at ContextQA. Backend, real-time systems, Next.js.",
+      "Software Engineer at ContextQA. AI agents and backend systems in TypeScript and Node.js.",
     images: [ogImageUrl],
     site: META_DEFAULTS.twitterHandle,
     creator: META_DEFAULTS.twitterHandle,
   },
+  // A page's keywords REPLACE the layout's, so this list must carry the same
+  // positioning: it still said "Full Stack Developer" after layout.tsx dropped it.
   keywords: [
     "Shailesh Chaudhari",
     "Software Engineer",
-    "Full Stack Developer",
-    "Next.js Developer",
-    "React Developer",
-    "Node.js Developer",
-    "Chrome Extension Developer",
-    "TypeScript Developer",
+    "AI Agents",
+    "LLM Tool Calling",
+    "Backend Engineer",
+    "TypeScript",
+    "Node.js",
+    "Distributed Systems",
   ],
 };

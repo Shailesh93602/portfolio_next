@@ -6,7 +6,7 @@ export interface FaqItem {
   answer: string;
 }
 
-const whoIsAnswer = `${PROFILE.name.full} (also written ${PROFILE.name.variants.join(" or ")}) is a ${PROFILE.role.title} based in ${PROFILE.location.displayShort}, originally from ${PROFILE.location.hometown}. At ${PROFILE.role.company} he works on the ${PROFILE.role.focus}. During his first 2-3 months at ${PROFILE.role.company} he shipped two Chrome extensions (Vibe Testing, AxeTos). Previously ${PROFILE.previousRole.tenure} shipping full-stack client projects. Side projects explore distributed systems (Redlock, Socket.io Redis adapter, Prometheus), AI pipelines (Gemini function-calling, OCR), and webhook idempotency patterns.`;
+const whoIsAnswer = `${PROFILE.name.full} (also written ${PROFILE.name.variants.join(" or ")}) is a ${PROFILE.role.title} based in ${PROFILE.location.displayShort}, originally from ${PROFILE.location.hometown}. At ${PROFILE.role.company} he works on the ${PROFILE.role.focus}. During his first 2-3 months at ${PROFILE.role.company} he shipped two Chrome extensions (Vibe Testing, AxeTos). Previously ${PROFILE.previousRole.tenure} shipping full-stack client projects. On the side he runs KhataGO, a live WhatsApp bookkeeping agent with ${KHATAGO_TOOL_COUNT} function-calling tools, and explores distributed systems (Redlock, Socket.io Redis adapter, Prometheus) and webhook idempotency patterns.`;
 
 export const homeFaq: FaqItem[] = [
   {
@@ -16,7 +16,7 @@ export const homeFaq: FaqItem[] = [
   {
     question: "What technologies does Shailesh Chaudhari work with?",
     answer:
-      "Shailesh Chaudhari works with TypeScript, Node.js, React, Next.js, Express, NestJS, PostgreSQL, Redis, MongoDB, Prisma, Socket.io, Docker and GitHub Actions. He has experience with multi-tenant backend systems, real-time platforms, LLM tool-calling (Gemini) inside products, and WCAG 2.1 AA accessibility.",
+      "Shailesh Chaudhari works with TypeScript, Node.js, NestJS, Express, PostgreSQL, Redis, Prisma, Socket.io, Docker, GitHub Actions, React and Next.js. He builds LLM agents with tool calling and MCP, multi-tenant backend systems, queues with dead-letter handling, and real-time platforms, and checks frontends against WCAG 2.1 AA.",
   },
   {
     question: "How can I contact Shailesh Chaudhari?",
@@ -26,7 +26,7 @@ export const homeFaq: FaqItem[] = [
   {
     question: "What are Shailesh Chaudhari's notable projects?",
     answer:
-      "Shailesh Chaudhari's notable projects include KhataGO (a WhatsApp-first bookkeeping platform with a DB-enforced idempotent webhook pipeline, Gemini function-calling and a containerized Postgres-queue worker), BALLAST (a deterministic simulation of a multi-tenant session control plane, verified by invariants, a reference oracle, mutation testing and a self-verifying shrinker), EduScale (a real-time engineering learning platform with Redis pub/sub and Socket.io), and DevTrack (a developer analytics dashboard). At ContextQA he shipped Vibe Testing and AxeTos, two Chrome extensions.",
+      "Shailesh Chaudhari's notable projects include KhataGO (an AI bookkeeping agent on WhatsApp with a DB-enforced idempotent webhook pipeline, Gemini function-calling and a containerized Postgres-queue worker), BALLAST (a deterministic simulation of a multi-tenant session control plane, verified by invariants, a reference oracle, mutation testing and a self-verifying shrinker), EduScale (a real-time engineering learning platform with Redis pub/sub and Socket.io), and DevTrack (a developer analytics dashboard). At ContextQA he shipped Vibe Testing and AxeTos, two Chrome extensions.",
   },
   {
     question: "Where can I see Shailesh Chaudhari's code?",
@@ -39,6 +39,7 @@ export const homeFaq: FaqItem[] = [
   },
 ];
 
+/** `count` = side projects only; the two ContextQA products are named separately. */
 export const portfolioFaq = (count: number): FaqItem[] => [
   {
     question: "What projects has Shailesh Chaudhari built?",
@@ -50,8 +51,7 @@ export const portfolioFaq = (count: number): FaqItem[] => [
   },
   {
     question: "What is Shailesh Chaudhari working on now?",
-    answer:
-      "He is a Software Engineer at ContextQA, working on the Node.js backend of the core QA-automation platform: the test-execution engine, the integrations engine (GitHub, GitLab, Linear, Slack) and the session control plane on GKE. On the side he maintains KhataGO, BALLAST and EduScale. Reach him via the contact form at https://shaileshchaudhari.vercel.app/contact or by email at shailesh93602@gmail.com.",
+    answer: `He is a Software Engineer at ContextQA, working on the ${PROFILE.role.focus}. On the side he runs KhataGO and maintains BALLAST and EduScale. Reach him via the contact form at https://shaileshchaudhari.vercel.app/contact or by email at shailesh93602@gmail.com.`,
   },
   {
     question: "Where can I see Shailesh Chaudhari's code?",

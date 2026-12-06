@@ -12,22 +12,25 @@ import {
   SiGithub,
   SiX,
 } from "react-icons/si";
-import { Download, Briefcase } from "lucide-react";
+import { Download, Mail } from "lucide-react";
 import SocialLink from "./components/SocialLink";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { PROFILE, PROFILE_META } from "@/lib/profile";
+import { KHATAGO_TOOL_COUNT } from "@/lib/claims";
 
+// Lead with what the resume leads with (AI agents, backend). Every entry is
+// on the canonical resume's Skills line; the full list lives on /about.
 const skills = [
   "TypeScript",
-  "React.js",
   "Node.js",
-  "Next.js",
-  "MongoDB",
-  "Express.js",
-  "Tailwind CSS",
+  "LLM tool calling",
+  "MCP",
   "PostgreSQL",
+  "Redis",
+  "WebSockets",
+  "Next.js",
 ];
 
 interface Props {
@@ -54,7 +57,7 @@ export default function HomeContent({ featuredPosts }: Props) {
           <div className="space-y-6 motion-safe:animate-[rise-in_0.5s_ease-out] lg:w-1/2">
             <div className="space-y-2">
               <Badge variant="outline" className="text-sm font-medium">
-                Backend & full-stack engineering
+                {PROFILE.availability.line}
               </Badge>
               <h1 className="text-4xl font-bold text-foreground lg:text-6xl">
                 Hi, I&apos;m Shailesh Chaudhari
@@ -65,17 +68,14 @@ export default function HomeContent({ featuredPosts }: Props) {
             </div>
 
             <p className="text-lg leading-relaxed text-muted-foreground">
-              {PROFILE_META.yearsApprox} in the industry. Currently at ContextQA
-              working on the Node.js backend of the core QA-automation platform
-              — a test-execution engine orchestrating Playwright / WebdriverIO /
-              LambdaTest runs, live browser-session streaming over WebSockets,
-              the integrations engine (GitHub, GitLab, Linear, Slack) and a
-              session control plane on GKE. Comfortable across the stack from my
-              eSparkBiz client-project days, but I go deep on backend systems:
-              distributed locks (Redlock), real-time pub/sub (Socket.io + Redis
-              adapter), webhook idempotency enforced in Postgres, LLM
-              tool-calling (Gemini) inside products, and deterministic testing
-              of concurrent systems.
+              I build LLM agents that take real actions, and the multi-tenant
+              backends under them: {PROFILE_META.yearsApprox}. At ContextQA, an
+              AI-native test-automation platform, I built and own the
+              multi-tenant integrations service (GitHub App, GitLab and Linear
+              OAuth, Slack bot, webhooks) and work across the session control
+              plane that runs concurrent browser test sessions on GKE. On the
+              side I run KhataGO, a live WhatsApp bookkeeping agent with{" "}
+              {KHATAGO_TOOL_COUNT} function-calling tools.
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -87,10 +87,11 @@ export default function HomeContent({ featuredPosts }: Props) {
             </div>
 
             <p className="mt-3 text-sm text-muted-foreground">
-              Interested in distributed systems, real-time platforms and
-              developer tooling —
+              The problems I like most: agents whose tool calls must not run
+              twice, multi-tenant isolation, and concurrency bugs that pass
+              every test. Want to compare notes?
               <Link href="/contact" className="ml-1 text-primary underline">
-                get in touch
+                Get in touch
               </Link>
             </p>
 
@@ -101,7 +102,7 @@ export default function HomeContent({ featuredPosts }: Props) {
                 className="rounded-full bg-gradient-to-r from-primary to-purple-600 shadow-lg transition-all duration-300 hover:opacity-90 hover:shadow-primary/25"
               >
                 <Link href="/contact">
-                  <Briefcase className="mr-2 inline-block h-4 w-4" />
+                  <Mail className="mr-2 inline-block h-4 w-4" />
                   Get in touch
                 </Link>
               </Button>
@@ -204,17 +205,16 @@ export default function HomeContent({ featuredPosts }: Props) {
           {[
             {
               tag: "khatago",
-              title: "Webhook idempotency, in production",
-              proof:
-                "WhatsApp-first bookkeeping. Meta delivers at least once, so idempotency is enforced in Postgres — a unique message id plus an atomic PENDING→PROCESSING claim. Proven under a real race against Postgres: 8 simultaneous deliveries of one message collapse to one stored row; 8 concurrent executors of one agent write step commit exactly one ledger row.",
+              title: "AI bookkeeping agent, in production",
+              proof: `An LLM agent with ${KHATAGO_TOOL_COUNT} function-calling tools (Gemini) that turns WhatsApp messages and bill photos into ledger entries. Meta delivers at least once, so idempotency is enforced in Postgres — a unique message id plus an atomic PENDING→PROCESSING claim. Proven under a real race against Postgres: 8 simultaneous deliveries of one message collapse to one stored row; 8 concurrent executors of one agent write step commit exactly one ledger row.`,
               href: "/portfolio/khatago",
               cta: "See how KhataGO works",
             },
             {
               tag: "eduscale",
-              title: "Real-time coding platform",
+              title: "Real-time quiz battles",
               proof:
-                "Side project with 1v1 coding battles, proven end to end locally (the hosted realtime server is not live yet). Uses Redlock over Redis to prevent duplicate battle starts, @socket.io/redis-adapter for horizontal scaling, opossum circuit breaker, and prom-client /metrics.",
+                "Side project with 1v1 quiz battles, proven end to end locally (the hosted realtime server is not live yet). Uses Redlock over Redis to prevent duplicate battle starts, @socket.io/redis-adapter for horizontal scaling, opossum circuit breaker, and prom-client /metrics.",
               href: "/portfolio/eduscale",
               cta: "See how EduScale works",
             },
@@ -287,8 +287,8 @@ export default function HomeContent({ featuredPosts }: Props) {
             Featured Articles
           </h2>
           <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
-            Dive into my latest insights on software development,
-            problem-solving, and career growth.
+            Write-ups of real bugs from my own projects: what looked correct,
+            what was actually wrong, and the test that now catches it.
           </p>
         </motion.div>
 

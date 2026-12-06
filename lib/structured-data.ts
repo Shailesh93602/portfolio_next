@@ -140,10 +140,10 @@ export const personSchema = {
         // true and needs no benchmark; the latency figure can come
         // back the day the load test produces one.
         //
-        // 2026-12-06: "with coding battles over WebSockets" beside the live
-        // URL implied battles run there. They do not (Vercel serverless holds
-        // no socket); say so.
-        "Engineering learning platform with real-time coding battles designed to scale across Node.js instances (battles run locally; hosting pending)",
+        // 2026-12-06: "battles over WebSockets" beside the live URL implied
+        // battles run there. They do not (Vercel serverless holds no socket);
+        // say so. And they are multiple-choice quiz battles, not code.
+        "Engineering learning platform with real-time quiz battles designed to scale across Node.js instances (battles run locally; hosting pending)",
       url: "https://eduscale.vercel.app/",
       codeRepository: "https://github.com/Shailesh93602/devscale",
       programmingLanguage: ["TypeScript", "JavaScript"],
