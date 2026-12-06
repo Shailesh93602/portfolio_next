@@ -45,6 +45,7 @@ ContextQA Chrome extensions (shipped in first 2-3 months at ContextQA, 2025):
 
 ## Blog posts (newest first)
 
+- [Agent run race: a compare-and-set needs a version](https://shaileshchaudhari.vercel.app/blog/agent-run-state-race): Each LLM tool call in KhataGO committed exactly once, yet two workers on one agent run could book a sale twice. The state check compared a label, not the turn.
 - [Four uploads that took minutes: linear-time parsers](https://shaileshchaudhari.vercel.app/blog/linear-time-upload-parsers): Three regexes and one matcher in KhataGO's upload paths were quadratic, so a 2 MB file could hold a CPU for minutes. The linear-time fixes and their tests.
 - [Fuzzy name matching that never books money on a guess](https://shaileshchaudhari.vercel.app/blog/fuzzy-name-matching-never-books-on-a-guess): Unreleased KhataGO work: an exact name books, one fuzzy match is held, several are asked. And two double-booking bugs a review caught before it shipped.
 - [ubuntu-latest moved to 26.04: pin what Playwright supports](https://shaileshchaudhari.vercel.app/blog/ubuntu-latest-moved-to-26-04): Two repos' Playwright jobs failed at install once ubuntu-latest meant Ubuntu 26.04. What the logs prove, the runner pin, and the test that guards it.

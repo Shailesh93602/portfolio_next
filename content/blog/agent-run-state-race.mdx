@@ -1,0 +1,101 @@
+---
+title: "Agent run race: a compare-and-set needs a version"
+description: "Each LLM tool call in KhataGO committed exactly once, yet two workers on one agent run could book a sale twice. The state check compared a label, not the turn."
+image: "/Images/portfolio1.png"
+date: "2026-12-06"
+readTime: "7 min read"
+featured: false
+llmsTopic: "Agent run-state race (a compare-and-set needs a version, not a repeating label)"
+tags:
+  - "LLM"
+  - "AI Engineering"
+  - "Concurrency"
+  - "PostgreSQL"
+  - "Reliability"
+  - "Backend"
+seoKeywords:
+  - "Shailesh Chaudhari"
+  - "compare and set version postgres"
+  - "prisma updateMany optimistic concurrency"
+  - "llm agent run state machine race"
+  - "ai agent duplicate tool call"
+---
+
+<p><strong>Short answer.</strong> A compare-and-set is only as good as the value it compares. In <a href="/portfolio/khatago">KhataGO</a>&#39;s agent loop, the update that moved a run between states checked the state name. State names repeat every turn. So a worker holding an old turn could move a newer one, and the model then planned the same sale again as a new turn. Each tool call was exactly-once. The run was not. The fix: compare the state <em>and</em> the turn, and let only the process that moved the run write its steps.</p>
+<p><strong>Status:</strong> this was never seen in production. A flaky test found it, and it was reproduced on a real Postgres before the fix. Both fixes (<code>5728fcd</code>, <code>c71932b</code>) are on <code>main</code> and deployed. Coding agents wrote most of this code, including the original design and both fixes. No review of the original caught the bug; a test did.</p>
+<h2>The setup: one row per tool call</h2>
+<p>KhataGO is a WhatsApp bookkeeping app. A message like &quot;sold 500 to Ram&quot; becomes an agent run. The model plans tool calls one turn at a time, and every planned call is a row, <code>AgentStep</code>, unique on <code>(runId, turn, seq)</code>. A write tool and its step&#39;s <code>DONE</code> commit in one transaction with a conditional update. In the integration test, 8 concurrent executors run the same step against Postgres and the ledger ends up with one row. That design has its own post: <a href="/blog/at-most-once-llm-tool-calls">each LLM tool call at most once</a>.</p>
+<p>Around the steps sits the run, a small state machine: <code>PLANNING</code> (waiting on the model), <code>TOOL_CALL</code> (plan saved, tools running), <code>TOOL_RESULT</code> (every step has a result), then back to <code>PLANNING</code> for the next turn. A worker claims the message first. A claim older than ten minutes (<code>AI_CLAIM_STALE_MS</code>) can be taken over by another worker.</p>
+<p>My design doc said that if two processes ever held the same step, the ledger would still see one write, so the staleness window only affected cost. That was true for a step. It was false for a run.</p>
+<h2>How it showed up: a flaky test somewhere else</h2>
+<p>I was pulling this design out into a small library (not published). Its concurrent-attempts property test runs against Postgres, and it failed in 2 of the first 8 full runs. I traced it instead of rerunning it, and it led back to the same code in KhataGO.</p>
+<h2>Bug 1: the label matched, the turn did not</h2>
+<p>Moving the run was a conditional update. This is the old code, simplified from <code>lib/ai/runStore.ts</code>:</p>
+<pre><code class="language-ts">// Before (simplified): compares the state name only
+const result = await prisma.agentRun.updateMany({
+  where: { id: runId, state: from },
+  data: { state: to, ...fields },
+});
+if (result.count === 0) throw new RunStateConflictError(runId, from, to);
+const row = await prisma.agentRun.findUniqueOrThrow({ where: { id: runId } });
+</code></pre>
+<p>It looks like a compare-and-set. But <code>TOOL_CALL</code> is not one moment in a run. It comes back every turn. Here is the interleaving with two attempts, A and B, on one run (simplified from the commit message and the test):</p>
+<pre><code>1. A finishes turn 1&#39;s step. It is about to move TOOL_CALL to TOOL_RESULT.
+2. B resumes the same run and reaches the same move for turn 1.
+3. A goes first and plans turn 2: sale Y. The run is TOOL_CALL at turn 2.
+4. B&#39;s update runs. state = TOOL_CALL matches, so turn 2 becomes TOOL_RESULT.
+5. B asks the model again with a one-turn transcript. It plans sale Y again.
+6. B saves that plan as turn 3, under new step keys. Sale Y is written twice.
+</code></pre>
+<p>Every lower layer kept its promise. The unique key and the exactly-once step both did their jobs. The duplicate arrived as a <em>new turn</em>, with a new identity, so nothing below the run could tell it was a copy. A unique key only protects the identity you chose. The bug was one level up, in the code that decides which turn comes next.</p>
+<h2>Bug 2: inserting the plan before moving the run</h2>
+<p>The second half was in <code>planTurn</code>, which saves a turn&#39;s plan. It inserted the steps with <code>createMany({ skipDuplicates: true })</code>, and only then moved the run from <code>PLANNING</code> to <code>TOOL_CALL</code>. The idea was that a racing second planner would be a no-op against the unique key. That holds only when both planners have the same plan. Say A&#39;s model planned one call, <code>[X]</code>, and B&#39;s model, racing on the same turn, planned two, <code>[X, Z]</code>. B&#39;s <code>seq 0</code> collides and is skipped. B&#39;s <code>seq 1</code> does not collide, so it goes in. B&#39;s move then matches no row, but the old code accepted that, because the run was already at this turn. So B&#39;s transaction committed, extra step included. On the old code, the test found <code>seq [0, 1]</code> in a turn whose winning plan was <code>[0]</code>.</p>
+<h2>The fix</h2>
+<p><code>setState</code> now takes where the caller last saw the run, its state and its turn, and compares both. Simplified from <code>lib/ai/runStore.ts</code> at <code>5728fcd</code>:</p>
+<pre><code class="language-ts">// After (simplified): compare-and-set on (state, turn), re-read in the same transaction
+const row = await prisma.$transaction(async (tx) =&gt; {
+  const result = await tx.agentRun.updateMany({
+    where: { id: runId, state: from.state, turn: from.turn },
+    data: { state: to, ...fields },
+  });
+  if (result.count === 0) throw new RunStateConflictError(runId, from.state, to);
+  // The update holds the row lock until commit, so this reads this write.
+  return tx.agentRun.findUniqueOrThrow({ where: { id: runId } });
+});
+</code></pre>
+<p>The read moved inside the transaction too. A separate read after the update could see another worker&#39;s newer state and report it as mine.</p>
+<p><code>planTurn</code> now moves the run first. The move takes the row lock, so racing planners queue up, and exactly one of them writes steps. Also simplified:</p>
+<pre><code class="language-ts">// After (simplified): move the run first; only the mover writes steps
+const moved = await tx.agentRun.updateMany({
+  where: { id: runId, state: &quot;PLANNING&quot;, turn: turn - 1 },
+  data: { state: &quot;TOOL_CALL&quot;, turn, model },
+});
+if (moved.count === 1) {
+  await tx.agentStep.createMany({ data: steps }); // no skipDuplicates
+} else {
+  const row = await tx.agentRun.findUniqueOrThrow({ where: { id: runId } });
+  const existing = await tx.agentStep.findMany({ where: { runId, turn } });
+  const sameTurn = row.state === &quot;TOOL_CALL&quot; &amp;&amp; row.turn === turn;
+  if (!sameTurn || !samePlan(existing, calls))
+    throw new RunStateConflictError(runId, &quot;PLANNING&quot;, &quot;TOOL_CALL&quot;);
+}
+</code></pre>
+<p>A racer with the identical plan gets that plan back. Any other plan is refused, and no step is added. <code>skipDuplicates</code> is gone on purpose: quietly merging into existing steps is exactly how the longer plan got in. No schema change was needed.</p>
+<h2>Proving it, both ways</h2>
+<p>The fix came after a reproduction on a real Postgres, in <code>tests/integration/agentrace.db.integration.test.ts</code>. The interleavings are forced with gates around the real store, not left to timing. Both tests run under both agent engines in the repo, the hand-rolled loop and the LangGraph one.</p>
+<p>On the old code, sale Y was written twice, and the turn had the extra <code>seq</code>. On the new code, Y is written once, the stale attempt fails, the other completes, and the turn holds only the winner&#39;s plan.</p>
+<p>Then each half of the fix was reverted on its own, in both the Prisma store and the in-memory store, and its test went red. If one half can be reverted without a test noticing, that half is decoration.</p>
+<h2>Could it happen in production?</h2>
+<p>It needs two live holders of one run: a run that keeps its ten-minute claim while its process is still alive and working. At the time, the deadlines bounded the model wait, but not the database work or the tool steps, and there was no <code>statement_timeout</code>. So it would take a database that stays slow for minutes. Not a crash, and not a slow model.</p>
+<p>That pointed at the next fix. In <code>c71932b</code>, every run-store call goes through one bounded transaction with a <code>LOCAL statement_timeout</code>, and the run&#39;s time budget is checked before every step. The bounds are there so a live run cannot outlast its claim. The compare-and-set is there in case one does anyway.</p>
+<p>The design doc got a paragraph in <code>5728fcd</code> saying the old sentence held per step, not per run.</p>
+<h2>The lesson: compare a version, not a label</h2>
+<p>A compare-and-set asks one question: is this thing still where I last saw it? If the value you compare can come back, a stale caller gets a yes about a different moment. A state name in a loop is that kind of value. So is any status that a retry can set again.</p>
+<p>The fix is to compare something that only moves forward: a version counter, or here, the turn. The run already had the turn. The check just didn&#39;t use it.</p>
+<p>What I took from this:</p>
+<ul>
+<li>When a state can repeat, ask what your compare-and-set really identifies. If it is a label, add the version.</li>
+<li>When a unique key protects you, list what can create a <em>new</em> key.</li>
+<li>Write the multi-holder test when the claim and step design are first built, not months later.</li>
+<li>Treat a flaky concurrency test as a finding. Two failures in eight runs was the only signal this bug ever gave.</li>
+</ul>

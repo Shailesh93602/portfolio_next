@@ -66,6 +66,7 @@ export const BLOG_AUTHOR = {
 // Slugs in publication order — add new slugs here when adding posts.
 export const BLOG_SLUGS: string[] = [
   // Published 2026-12-06 (newest first).
+  "agent-run-state-race",
   "linear-time-upload-parsers",
   "fuzzy-name-matching-never-books-on-a-guess",
   "ubuntu-latest-moved-to-26-04",

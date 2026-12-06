@@ -648,6 +648,10 @@ const rawProjects: Project[] = [
       "WhatsApp-first bookkeeping for Indian small businesses: a text or receipt photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
     writeUps: [
       {
+        slug: "agent-run-state-race",
+        title: "Agent run race: a compare-and-set needs a version",
+      },
+      {
         slug: "linear-time-upload-parsers",
         title: "Four uploads that took minutes: linear-time parsers",
       },
