@@ -97,6 +97,10 @@ const rawProjects: Project[] = [
       "AI bookkeeping agent on WhatsApp for Indian small businesses: a text or bill photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
     writeUps: [
       {
+        slug: "agent-run-state-race",
+        title: "Agent run race: a compare-and-set needs a version",
+      },
+      {
         slug: "linear-time-upload-parsers",
         title: "Four uploads that took minutes: linear-time parsers",
       },
