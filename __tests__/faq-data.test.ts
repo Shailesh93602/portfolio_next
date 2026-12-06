@@ -63,3 +63,25 @@ describe("faqToSchema", () => {
     }
   });
 });
+
+describe("the /portfolio FAQ's side-project count", () => {
+  // It said "10 side projects" while the page showed 8 side projects plus the
+  // two ContextQA products. The count must come from the side projects only.
+  it("counts every project except the ContextQA ones", () => {
+    const { projects, sideProjects } = jest.requireActual(
+      "@/constants/projects"
+    ) as typeof import("@/constants/projects");
+    const company = projects.filter((p) => !sideProjects.includes(p));
+    expect(company.length).toBeGreaterThan(0);
+    for (const p of company) expect(p.title).toMatch(/\(ContextQA\)$/);
+    for (const p of sideProjects) expect(p.title).not.toMatch(/ContextQA/);
+  });
+
+  it("the page passes that count, not the full project list", () => {
+    const src = jest
+      .requireActual<typeof import("node:fs")>("node:fs")
+      .readFileSync(`${process.cwd()}/app/portfolio/page.tsx`, "utf8");
+    expect(src).toMatch(/portfolioFaq\(sideProjects\.length\)/);
+    expect(src).not.toMatch(/portfolioFaq\(projects\.length\)/);
+  });
+});

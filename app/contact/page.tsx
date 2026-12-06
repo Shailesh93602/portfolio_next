@@ -10,7 +10,7 @@ const contactPageSchema = {
   url: `${SITE_URL}/contact`,
   name: `Contact ${BLOG_AUTHOR.name}`,
   description:
-    "Get in touch with Shailesh Chaudhari about backend and full-stack engineering.",
+    "Get in touch with Shailesh Chaudhari about AI agents and backend systems.",
   breadcrumb: {
     "@type": "BreadcrumbList",
     itemListElement: [

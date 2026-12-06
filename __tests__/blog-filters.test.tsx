@@ -27,7 +27,6 @@ describe("BlogFilters", () => {
 
   it("renders tag badges for each tag in the tags prop", () => {
     render(<BlogFilters {...defaultProps} />);
-    // Each tag appears in both the badge list and the popular section
     expect(screen.getAllByText("Next.js").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("TypeScript").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Redis").length).toBeGreaterThanOrEqual(1);
@@ -99,6 +98,17 @@ describe("BlogFilters", () => {
     const pressed = screen
       .getAllByRole("button", { pressed: true })
       .map((b) => b.textContent);
-    expect(pressed).toEqual(["Redis", "Redis"]);
+    expect(pressed).toEqual(["Redis"]);
+  });
+
+  it("renders each tag once (no duplicate 'Popular' row)", () => {
+    // The removed row repeated the first eight tags, labelled "Popular" though
+    // they were only first alphabetically, and on a phone it pushed the first
+    // post a screen further down.
+    render(<BlogFilters {...defaultProps} />);
+    for (const tag of defaultProps.tags) {
+      expect(screen.getAllByRole("button", { name: tag })).toHaveLength(1);
+    }
+    expect(screen.queryByText(/popular/i)).toBeNull();
   });
 });

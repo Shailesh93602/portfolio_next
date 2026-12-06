@@ -59,8 +59,10 @@ export const PROFILE = {
     title: "Software Engineer",
     company: "ContextQA",
     // Short phrase that describes what he actually does day-to-day.
+    // Leads with what he built and owns (the resume's first bullet), then the
+    // rest of the platform he works across. Never "owns the backend".
     focus:
-      "Node.js backend of the core QA-automation platform — a test-execution engine orchestrating Playwright / WebdriverIO / LambdaTest runs, live browser-session streaming over WebSockets, the integrations engine (GitHub, GitLab, Linear, Slack), and the session control plane on GKE",
+      "Node.js backend of the core QA-automation platform: he built and owns the multi-tenant integrations service (GitHub App, GitLab and Linear OAuth, Slack bot, webhooks) and works across the test-execution engine (Playwright / WebdriverIO / LambdaTest), live browser-session streaming over WebSockets and the session control plane on GKE",
     positioning: "Software engineer: AI agents and backend systems",
     yearsExperience: YEARS_EXPERIENCE,
   },
@@ -159,12 +161,16 @@ export const PROFILE = {
    */
   availability: {
     openTo: [],
-    line: "Backend & full-stack engineering",
+    // The home hero's eyebrow. Was "Backend & full-stack engineering", which
+    // contradicted the resume's "AI Agents & Backend Systems" positioning.
+    line: "Software Engineer at ContextQA",
   },
 
   // Positioning bios at three lengths — pick the one that fits the surface.
   bio: {
-    oneLine: `Software Engineer at ContextQA. ${YEARS_EXPERIENCE}+ years full-time building backends and full-stack products across QA tooling, EdTech, SaaS, and payments.`,
+    // The resume summary's claim, nothing wider ("payments" was here and is
+    // not a domain he has worked in beyond one Stripe integration).
+    oneLine: `Software Engineer at ContextQA. ${YEARS_EXPERIENCE}+ years full-time building LLM agents that take real actions and the multi-tenant backends under them.`,
 
     short:
       "Software Engineer at ContextQA working on the Node.js backend of the core QA-automation platform — the test-execution engine (Playwright / WebdriverIO / LambdaTest), live browser-session streaming, the integrations engine and the session control plane on GKE. BE in Information Technology from GEC Bhavnagar (2024).",

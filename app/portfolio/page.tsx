@@ -1,7 +1,7 @@
 export { metadata } from "./metadata";
 import { PortfolioContent } from "./PortfolioContent";
 import { SITE_URL } from "@/lib/blog-constants";
-import { projects } from "@/constants/projects";
+import { projects, sideProjects } from "@/constants/projects";
 import { portfolioFaq, faqToSchema } from "@/lib/faq-data";
 import { FAQSection } from "@/components/FAQSection";
 
@@ -12,7 +12,7 @@ const portfolioSchema = {
   url: `${SITE_URL}/portfolio`,
   name: "Portfolio — Shailesh Chaudhari",
   description:
-    "Full-stack web development projects by Shailesh Chaudhari including real-time platforms, AI-powered tools, and Chrome extensions.",
+    "Backend, AI-agent and real-time projects by Shailesh Chaudhari, with the architecture and the bugs written up, plus two Chrome extensions shipped at ContextQA.",
   breadcrumb: {
     "@type": "BreadcrumbList",
     itemListElement: [
@@ -38,7 +38,7 @@ const portfolioSchema = {
   })),
 };
 
-const faqItems = portfolioFaq(projects.length);
+const faqItems = portfolioFaq(sideProjects.length);
 
 export default function Projects() {
   return (

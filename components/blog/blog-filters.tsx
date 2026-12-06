@@ -78,25 +78,9 @@ export function BlogFilters({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="mr-2 text-sm text-muted-foreground">Popular:</span>
-        {tags.slice(0, 8).map((tag) => (
-          <button
-            type="button"
-            key={tag}
-            aria-pressed={selectedTag === tag}
-            className={cn(
-              badgeVariants({
-                variant: selectedTag === tag ? "default" : "secondary",
-              }),
-              "cursor-pointer text-xs"
-            )}
-            onClick={() => onTagChange(selectedTag === tag ? "" : tag)}
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
+      {/* A "Popular:" row used to repeat the first eight tags here. They were
+          the first eight alphabetically, not the most used, and on a phone the
+          duplicate row pushed the first post another screen down. */}
     </div>
   );
 }

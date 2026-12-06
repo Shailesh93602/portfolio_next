@@ -25,7 +25,7 @@ KhataGO - AI bookkeeping agent on WhatsApp for Indian small businesses (khatago.
 - Exactly-once effects over at-least-once webhooks via a unique constraint, not a lock: 8 simultaneous deliveries of one message store one row. Fixed a payment race with compare-and-set writes, proven by real-PostgreSQL tests.
 - Dockerized worker over a PostgreSQL queue with an atomic claim, backoff with jitter and a dead-letter queue; bring-your-own LLM keys encrypted with AES-256-GCM.
 
-EduScale - real-time coding battles and AI learning platform (github.com/Shailesh93602/DevScale)
+EduScale - real-time quiz battles and AI learning platform (github.com/Shailesh93602/DevScale)
 - Designed for horizontal scaling across Node.js instances: Socket.io Redis adapter for cross-instance pub/sub, a Redlock mutex on battle start, Elo matchmaking and Prometheus metrics.
 - AI code review, an AI tutor and pgvector RAG recommendations on a shared LLM layer with per-key circuit breakers; WCAG 2.1 AA checks on every public route in CI.
 

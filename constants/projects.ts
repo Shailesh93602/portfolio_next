@@ -86,11 +86,254 @@ export const metaDescription = (project: Project): string =>
   project.seoDescription ?? project.description;
 
 const rawProjects: Project[] = [
+  // KhataGO leads: it is the live AI agent the resume leads with. The order
+  // here is the /portfolio card order.
+  {
+    id: "khatago",
+    title: "KhataGO",
+    description:
+      "AI bookkeeping agent on WhatsApp for Indian small businesses. A text or receipt photo becomes a ledger entry through Gemini function-calling, with webhook deduplication enforced in Postgres. Tracks transactions, receivables and payments received; exports to Tally.",
+    seoDescription:
+      "AI bookkeeping agent on WhatsApp for Indian small businesses: a text or bill photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
+    writeUps: [
+      {
+        slug: "agent-run-state-race",
+        title: "Agent run race: a compare-and-set needs a version",
+      },
+      {
+        slug: "linear-time-upload-parsers",
+        title: "Four uploads that took minutes: linear-time parsers",
+      },
+      {
+        slug: "fuzzy-name-matching-never-books-on-a-guess",
+        title: "Fuzzy name matching that never books money on a guess",
+      },
+      {
+        slug: "khatago-webhook-deduplication-receipt-pipeline",
+        title: "Why We Didn't Use Redis for Webhook Deduplication",
+      },
+      {
+        slug: "postgres-as-the-job-queue",
+        title: "Postgres as a job queue: claim, timeout and DLQ, no Redis",
+      },
+      {
+        slug: "liveness-for-atomic-claims",
+        title: "Job stuck in PROCESSING? Liveness for atomic Postgres claims",
+      },
+      {
+        slug: "at-most-once-llm-tool-calls",
+        title: "Idempotent LLM function calling: each tool call at most once",
+      },
+      {
+        slug: "razorpay-webhook-keyed-on-the-event",
+        title: "Razorpay webhook idempotency: key the event, not the payment",
+      },
+      {
+        slug: "rupee-lakh-formatting-and-gst-paisa-rounding",
+        title: "Formatting rupees in JavaScript: lakhs and paise",
+      },
+      {
+        slug: "prisma-generate-does-not-run-migrations",
+        title: "prisma generate does not run migrations",
+      },
+      {
+        slug: "the-test-suite-that-wrote-to-production",
+        title: "The test suite that wrote to production",
+      },
+    ],
+    image: "/Images/khatago/landing.png",
+    isShowcase: true,
+    tags: [
+      "Next.js",
+      "TypeScript",
+      "Prisma",
+      "PostgreSQL",
+      "Supabase",
+      "Gemini AI",
+      "Function-calling",
+      "i18n",
+      "Node.js",
+      "Webhook Idempotency",
+    ],
+    live: "https://khatago.vercel.app/",
+    github: "https://github.com/Shailesh93602/khatago",
+    // Private repo. Renders as "Private repository" rather than a link that
+    // 404s — the URL stays so flipping it public is a one-line change.
+    githubPrivate: true,
+    // FINDINGS.md §2 — a claim with no way out of it.
+    pullQuote:
+      "A lock without an expiry is a deadlock waiting for a crash: mutual exclusion and liveness are different properties, and passing tests for the first says nothing about the second.",
+    detailedDescription: `KhataGO is a WhatsApp-first bookkeeping platform for Indian MSMEs. The backend is an idempotent ledger-write pipeline: Meta webhooks arrive with at-least-once delivery, and idempotency is enforced in Postgres rather than a cache — a unique constraint on the WhatsApp message id rejects duplicate deliveries, and a conditional UPDATE (PENDING→PROCESSING) atomically claims each message so concurrent redeliveries produce exactly one Gemini run instead of a double ledger write. The webhook persists the message and acknowledges Meta within the request; a containerized polling worker drains the queue — the same Postgres table, claimed through the same atomic UPDATE, retried with exponential backoff and jitter, and dead-lettered after three attempts with an audited admin replay. Gemini 2.0 Flash with function-calling parses both text ('Sold 500 to Ram') and receipt images (OCR → structured JSON with merchant/amount/date/line items) into ${KHATAGO_TOOL_COUNT} tool calls — create_transaction, create_receivable, record_payment_received, get_party_ledger, send_payment_reminder, and others — each mapped to a Prisma write. Results flow back to the user over WhatsApp; a CA portal exports Tally-ready XML vouchers for month-end close. Since 2026-09-05 (merged and in the live deploy), the tool-calling loop runs as an explicit, resumable state machine: the model's plan for each turn is persisted before any tool runs, and a write tool commits in the same transaction as its step, so a crash resumes from the last durable turn and at-most-once execution is a property of the database rather than of control flow. Bring-your-own Gemini keys get per-key cooldown isolation, so one user's 429 does not park a model for everyone. Each run is traced as one document (Postgres JSONB by default, a MongoDB adapter opt-in); ${KHATAGO_EVAL_COUNT} deterministic evals run in CI through promptproof under both the default loop and a LangGraph.js rendering behind a flag; retention crons bound traces and runs.`,
+    architecture: {
+      layers: [
+        {
+          name: "Ingress",
+          items: [
+            "WhatsApp Cloud API webhook (Meta)",
+            "HMAC verify + x-hub-signature check",
+            "DB-enforced dedup (unique waMessageId) + atomic PENDING→PROCESSING claim",
+          ],
+        },
+        {
+          name: "AI / Tool calls",
+          items: [
+            `Gemini 2.0 Flash with function-calling (${KHATAGO_TOOL_COUNT} tools)`,
+            "Receipt-image pipeline: download → Vision → structured JSON",
+            "Tool executor maps function calls to Prisma writes",
+            "Chat history windowed to last 10 turns per user",
+          ],
+        },
+        {
+          name: "Agent runtime",
+          items: [
+            "Tool-calling loop as a resumable state machine: the plan for a turn is persisted before any tool runs",
+            "A write tool commits in one transaction with its step — at-most-once as a database property",
+            "Per-key cooldowns for bring-your-own Gemini keys; one user's 429 stays that user's",
+            "Traces as one document per run: Postgres JSONB by default, MongoDB adapter opt-in",
+            `${KHATAGO_EVAL_COUNT} deterministic evals in CI via promptproof, under the default loop and a LangGraph.js engine behind a flag`,
+            "Retention crons for traces, runs and steps",
+          ],
+        },
+        {
+          name: "Worker",
+          items: [
+            "Standalone Node process in the same Docker image as the web app",
+            "Postgres IS the queue: atomic conditional-UPDATE claim, stale-claim takeover",
+            "Exponential backoff with jitter (250ms → 30s) so replicas do not poll in lockstep",
+            "Dead-letter after 3 attempts; admin replay is audited",
+          ],
+        },
+        {
+          name: "Ledger",
+          items: [
+            "Prisma ORM + PostgreSQL (Supabase-hosted)",
+            "Transactions, Receivables, Payments, Party ledgers",
+            "Compound unique keys prevent double-entries",
+            "Tally XML export (voucher schema, GST fields)",
+          ],
+        },
+        {
+          name: "Interface & Integrations",
+          items: [
+            "Next.js (App Router) web dashboard",
+            "WhatsApp text + media in 3 languages (en/hi/gu)",
+            "Model Context Protocol (MCP) server over stdio JSON-RPC 2.0, run locally against one user's ledger (KHATAGO_USER_ID); write tools take a dry-run flag",
+            "Voiding: '#undo' on WhatsApp voids the latest transaction once per message; the dashboard calls POST /api/transactions/[id]/void, audited",
+            "Daily reminder cron (Vercel scheduled)",
+          ],
+        },
+      ],
+      description:
+        "An idempotent ledger-write pipeline dressed up as a WhatsApp bot: events in, idempotency-guarded tool-calls transform them into ledger writes, export back to accountants' formats. The interesting engineering is upstream of the UI — dedup, function-calling determinism, double-entry prevention.",
+    },
+    keyMetrics: [
+      {
+        label: "Duplicate webhooks",
+        value: "8 → 1",
+        description:
+          "Eight simultaneous deliveries of one message store one row, in the integration test against real Postgres",
+      },
+      {
+        label: "Tool calls",
+        value: String(KHATAGO_TOOL_COUNT),
+        description:
+          "Gemini function-calling surface: transactions, receivables, payments, ledgers, reminders",
+      },
+      {
+        label: "Evals",
+        value: `${KHATAGO_EVAL_COUNT}/${KHATAGO_EVAL_COUNT}`,
+        description:
+          "Fixture conversations through the production loop under a scripted model, in CI, under both engines. Reproduce in the repository: npm run evals; npm run evals -- --engine=langgraph",
+      },
+      {
+        label: "Languages",
+        value: "3",
+        description:
+          "Full i18n across English, Hindi, and Gujarati for both UI and bot responses",
+      },
+      {
+        label: "Credential storage",
+        value: "AES-256-GCM",
+        description:
+          "Users bring their own Gemini key, encrypted at rest with authenticated encryption and a random IV per write. No read path returns it — not even to the person who saved it",
+      },
+    ],
+    features: [
+      "Natural Language WhatsApp Bot: Record sales, purchases, and expenses like you talk.",
+      "AI Receipt Processing: Send bill photos to WhatsApp - the AI extracts and records all details.",
+      "CA & Accountant Portal: Date-range exports in CSV and Tally-ready formats.",
+      "Dynamic i18n Engine: Full UI in 3 languages (English, Hindi, Gujarati).",
+      "Financial Analytics: Real-time charts for sales, purchases, and net profit trends.",
+      "Zero-App Footprint: Manage your entire business accounting without ever leaving WhatsApp.",
+      "Bring-your-own AI key: add your own Gemini key in Settings, encrypted at rest, removable at any time.",
+      "MCP server: summaries, receivables, a customer's ledger, recording a payment and creating a transaction, callable from Claude Desktop or Cursor.",
+      "Voiding: send '#undo' on WhatsApp or void from the dashboard. A voided row leaves every total and export, and a sale whose receivable already has payments is refused.",
+    ],
+    techStack: [
+      "Frontend: Next.js (App Router), React, Tailwind CSS, Recharts, i18next",
+      "Backend: Next.js API routes (Node.js, TypeScript), Prisma ORM, PostgreSQL; a standalone Node worker process; a stdio MCP server",
+      "AI & Messaging: Google Gemini AI (function-calling + Vision OCR), WhatsApp Cloud API; agent loop as a resumable state machine, promptproof evals, LangGraph.js as a comparison engine behind a flag, MongoDB adapter for traces (opt-in)",
+      "Infrastructure: Supabase-hosted PostgreSQL, Vercel for the web app, one Docker image running web + worker as two processes, Postgres-backed job queue with a dead-letter queue",
+    ],
+    problem:
+      "Small business owners in India struggle with complex accounting software. They often rely on manual notebooks (Khatas), which lead to data loss, calculation errors, and delays in GST compliance.",
+    solution:
+      "A 'zero-learning-curve' platform that works where the user already is: WhatsApp. By combining the simplicity of chat with the power of AI, KhataGO makes business accounting as easy as sending a message.",
+    challengesSolved:
+      "Meta's WhatsApp Cloud API delivers at least once, so the same message arrives twice — and an LLM call is expensive enough that deduplicating after it is too late. Idempotency lives in Postgres instead of a cache: the message id is a unique column, so a duplicate insert fails at the DB, and processing starts with a conditional UPDATE that flips aiStatus PENDING→PROCESSING only if it is still PENDING. If that update changes zero rows, another delivery already claimed the message and this one exits — concurrent redeliveries yield exactly one Gemini run and one ledger write, with no cache to fall out of sync with the audit row. The webhook persists the message and acknowledges Meta immediately; a containerized polling worker drains the queue — the Postgres table itself, claimed with the same atomic conditional UPDATE, retried with exponential backoff and jitter, and dead-lettered after three attempts with an audited admin replay — so a burst never times out the handler and a crash mid-run is picked up within seconds rather than at the next cron. The Gemini OCR pipeline downloads the WhatsApp image, sends it to Gemini Vision, and maps the extracted JSON (merchant, amount, date, line items) to a ledger transaction. Tally XML export is the fiddly part: the voucher schema needs specific date formatting, ledger name lookups, and GST field structure — wrong XML silently fails to import, so it has its own unit-test suite.",
+    userFlow: [
+      {
+        step: "Onboarding",
+        description:
+          "Business owners sign up on the web portal with their mobile number and a one-time code, then message the KhataGO WhatsApp number.",
+      },
+      {
+        step: "Master Data Setup",
+        description:
+          "Configure customer/vendor records and categories in the web dashboard.",
+      },
+      {
+        step: "Transaction Logging",
+        description:
+          "Send text messages or photos of bills directly to the KhataGO WhatsApp bot.",
+      },
+      {
+        step: "AI Processing OCR",
+        description:
+          "The AI agent reads receipts via OCR and records the transactions automatically.",
+      },
+      {
+        step: "Reporting & Export",
+        description:
+          "Review monthly GST summaries and export Tally-compatible XML vouchers for accountants.",
+      },
+    ],
+    showcases: [
+      {
+        title: "Business Ledger Dashboard",
+        description:
+          "A responsive, single-page summary tracking daily, weekly, and monthly incoming/outgoing financial trends.",
+        image: "/Images/khatago/dashboard.png",
+      },
+      {
+        title: "Transaction Activity Feed",
+        description:
+          "A chronological list of all categorized invoices, expenses, and payments with immediate export and edit capabilities.",
+        image: "/Images/khatago/transactions.png",
+      },
+      {
+        title: "Monthly Revenue & GST Portal",
+        description:
+          "An integrated report generation interface allowing CA firms to download precise GST-ready and Tally XML statements.",
+        image: "/Images/khatago/reports.png",
+      },
+    ],
+  },
   {
     id: "eduscale",
     title: "EduScale",
     description:
-      "An engineering learning platform with personalized roadmaps, placement preparation, and real-time coding battles built to scale across Node.js instances.",
+      "An engineering learning platform with personalized roadmaps, placement preparation, and real-time quiz battles built to scale across Node.js instances.",
     writeUps: [
       {
         slug: "ubuntu-latest-moved-to-26-04",
@@ -231,7 +474,7 @@ const rawProjects: Project[] = [
       {
         step: "Competitive Practice",
         description:
-          "Real-time 1v1 or group coding battles to test skills under pressure.",
+          "Real-time 1v1 or group quiz battles to test skills under pressure.",
       },
       {
         step: "Interview Ready",
@@ -243,7 +486,7 @@ const rawProjects: Project[] = [
       "Dynamic Career Roadmaps: structured learning paths with multi-stage progress tracking and milestone achievements.",
       // The instant-battle UI waits on the API deploy: __tests__/helpers/unshipped-features.ts.
       "Elo-band matchmaking service (backend only): a Redis sorted-set queue whose search band starts at ±100 and widens 20 points per second up to ±600. Not live on the hosted site yet: it needs the realtime host.",
-      "Real-time Battle Zone: competitive coding battles over Socket.io with live rankings and peer challenges, proven end to end locally; not live on the hosted site until the realtime host is deployed.",
+      "Real-time Battle Zone: multiple-choice quiz battles over Socket.io with live rankings and peer challenges, proven end to end locally; not live on the hosted site until the realtime host is deployed.",
       "Coding Challenges: Integrated compiler support for multiple languages with automated test suite validation.",
       "Community Forum: Robust discussion platform for peer learning and resource sharing.",
       "Placement Ready: Curated specialized tracks for interview preparation and technical skill assessments.",
@@ -287,7 +530,7 @@ const rawProjects: Project[] = [
       {
         title: "Real-time Battle Zone",
         description:
-          "A competitive arena built on WebSockets for real-time multiplayer coding showdowns with live leaderboards (runs locally; the hosted realtime server is not live yet).",
+          "A competitive arena built on WebSockets for real-time multiplayer quiz battles with live leaderboards (runs locally; the hosted realtime server is not live yet).",
         imageDark: "/Images/eduscale/battle_dark.png",
         imageLight: "/Images/eduscale/battle_light.png",
       },
@@ -640,247 +883,6 @@ const rawProjects: Project[] = [
       "Two decisions carry the project. Chunking is syntactic, not size-based: fixed-size chunks split function bodies mid-logic and produced embeddings that did not cluster, so the chunker walks the TypeScript compiler API and emits one chunk per top-level function, method or class with its real line range preserved. And the embedding pass is written to be re-run: it claims only PENDING or FAILED chunks and flags the batch IN_PROGRESS before any network call, so a crash mid-batch costs a retry rather than duplicate vectors, and two workers cannot embed the same chunk. What is still open is the honest part — nothing is deployed, and the end-to-end test proves the chain in memory against a mocked embedder, not against a real Postgres.",
   },
   {
-    id: "khatago",
-    title: "KhataGO",
-    description:
-      "WhatsApp-first bookkeeping for Indian small businesses. A text or receipt photo becomes a ledger entry through Gemini function-calling, with webhook deduplication enforced in Postgres. Tracks transactions, receivables and payments received; exports to Tally.",
-    seoDescription:
-      "WhatsApp-first bookkeeping for Indian small businesses: a text or receipt photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
-    writeUps: [
-      {
-        slug: "agent-run-state-race",
-        title: "Agent run race: a compare-and-set needs a version",
-      },
-      {
-        slug: "linear-time-upload-parsers",
-        title: "Four uploads that took minutes: linear-time parsers",
-      },
-      {
-        slug: "fuzzy-name-matching-never-books-on-a-guess",
-        title: "Fuzzy name matching that never books money on a guess",
-      },
-      {
-        slug: "khatago-webhook-deduplication-receipt-pipeline",
-        title: "Why We Didn't Use Redis for Webhook Deduplication",
-      },
-      {
-        slug: "postgres-as-the-job-queue",
-        title: "Postgres as a job queue: claim, timeout and DLQ, no Redis",
-      },
-      {
-        slug: "liveness-for-atomic-claims",
-        title: "Job stuck in PROCESSING? Liveness for atomic Postgres claims",
-      },
-      {
-        slug: "at-most-once-llm-tool-calls",
-        title: "Idempotent LLM function calling: each tool call at most once",
-      },
-      {
-        slug: "razorpay-webhook-keyed-on-the-event",
-        title: "Razorpay webhook idempotency: key the event, not the payment",
-      },
-      {
-        slug: "rupee-lakh-formatting-and-gst-paisa-rounding",
-        title: "Formatting rupees in JavaScript: lakhs and paise",
-      },
-      {
-        slug: "prisma-generate-does-not-run-migrations",
-        title: "prisma generate does not run migrations",
-      },
-      {
-        slug: "the-test-suite-that-wrote-to-production",
-        title: "The test suite that wrote to production",
-      },
-    ],
-    image: "/Images/khatago/landing.png",
-    isShowcase: true,
-    tags: [
-      "Next.js",
-      "TypeScript",
-      "Prisma",
-      "PostgreSQL",
-      "Supabase",
-      "Gemini AI",
-      "Function-calling",
-      "i18n",
-      "Node.js",
-      "Webhook Idempotency",
-    ],
-    live: "https://khatago.vercel.app/",
-    github: "https://github.com/Shailesh93602/khatago",
-    // Private repo. Renders as "Private repository" rather than a link that
-    // 404s — the URL stays so flipping it public is a one-line change.
-    githubPrivate: true,
-    // FINDINGS.md §2 — a claim with no way out of it.
-    pullQuote:
-      "A lock without an expiry is a deadlock waiting for a crash: mutual exclusion and liveness are different properties, and passing tests for the first says nothing about the second.",
-    detailedDescription: `KhataGO is a WhatsApp-first bookkeeping platform for Indian MSMEs. The backend is an idempotent ledger-write pipeline: Meta webhooks arrive with at-least-once delivery, and idempotency is enforced in Postgres rather than a cache — a unique constraint on the WhatsApp message id rejects duplicate deliveries, and a conditional UPDATE (PENDING→PROCESSING) atomically claims each message so concurrent redeliveries produce exactly one Gemini run instead of a double ledger write. The webhook persists the message and acknowledges Meta within the request; a containerized polling worker drains the queue — the same Postgres table, claimed through the same atomic UPDATE, retried with exponential backoff and jitter, and dead-lettered after three attempts with an audited admin replay. Gemini 2.0 Flash with function-calling parses both text ('Sold 500 to Ram') and receipt images (OCR → structured JSON with merchant/amount/date/line items) into ${KHATAGO_TOOL_COUNT} tool calls — create_transaction, create_receivable, record_payment_received, get_party_ledger, send_payment_reminder, and others — each mapped to a Prisma write. Results flow back to the user over WhatsApp; a CA portal exports Tally-ready XML vouchers for month-end close. Since 2026-09-05 (merged and in the live deploy), the tool-calling loop runs as an explicit, resumable state machine: the model's plan for each turn is persisted before any tool runs, and a write tool commits in the same transaction as its step, so a crash resumes from the last durable turn and at-most-once execution is a property of the database rather than of control flow. Bring-your-own Gemini keys get per-key cooldown isolation, so one user's 429 does not park a model for everyone. Each run is traced as one document (Postgres JSONB by default, a MongoDB adapter opt-in); ${KHATAGO_EVAL_COUNT} deterministic evals run in CI through promptproof under both the default loop and a LangGraph.js rendering behind a flag; retention crons bound traces and runs.`,
-    architecture: {
-      layers: [
-        {
-          name: "Ingress",
-          items: [
-            "WhatsApp Cloud API webhook (Meta)",
-            "HMAC verify + x-hub-signature check",
-            "DB-enforced dedup (unique waMessageId) + atomic PENDING→PROCESSING claim",
-          ],
-        },
-        {
-          name: "AI / Tool calls",
-          items: [
-            `Gemini 2.0 Flash with function-calling (${KHATAGO_TOOL_COUNT} tools)`,
-            "Receipt-image pipeline: download → Vision → structured JSON",
-            "Tool executor maps function calls to Prisma writes",
-            "Chat history windowed to last 10 turns per user",
-          ],
-        },
-        {
-          name: "Agent runtime",
-          items: [
-            "Tool-calling loop as a resumable state machine: the plan for a turn is persisted before any tool runs",
-            "A write tool commits in one transaction with its step — at-most-once as a database property",
-            "Per-key cooldowns for bring-your-own Gemini keys; one user's 429 stays that user's",
-            "Traces as one document per run: Postgres JSONB by default, MongoDB adapter opt-in",
-            `${KHATAGO_EVAL_COUNT} deterministic evals in CI via promptproof, under the default loop and a LangGraph.js engine behind a flag`,
-            "Retention crons for traces, runs and steps",
-          ],
-        },
-        {
-          name: "Worker",
-          items: [
-            "Standalone Node process in the same Docker image as the web app",
-            "Postgres IS the queue: atomic conditional-UPDATE claim, stale-claim takeover",
-            "Exponential backoff with jitter (250ms → 30s) so replicas do not poll in lockstep",
-            "Dead-letter after 3 attempts; admin replay is audited",
-          ],
-        },
-        {
-          name: "Ledger",
-          items: [
-            "Prisma ORM + PostgreSQL (Supabase-hosted)",
-            "Transactions, Receivables, Payments, Party ledgers",
-            "Compound unique keys prevent double-entries",
-            "Tally XML export (voucher schema, GST fields)",
-          ],
-        },
-        {
-          name: "Interface & Integrations",
-          items: [
-            "Next.js (App Router) web dashboard",
-            "WhatsApp text + media in 3 languages (en/hi/gu)",
-            "Model Context Protocol (MCP) server over stdio JSON-RPC 2.0, run locally against one user's ledger (KHATAGO_USER_ID); write tools take a dry-run flag",
-            "Voiding: '#undo' on WhatsApp voids the latest transaction once per message; the dashboard calls POST /api/transactions/[id]/void, audited",
-            "Daily reminder cron (Vercel scheduled)",
-          ],
-        },
-      ],
-      description:
-        "An idempotent ledger-write pipeline dressed up as a WhatsApp bot: events in, idempotency-guarded tool-calls transform them into ledger writes, export back to accountants' formats. The interesting engineering is upstream of the UI — dedup, function-calling determinism, double-entry prevention.",
-    },
-    keyMetrics: [
-      {
-        label: "Duplicate webhooks",
-        value: "8 → 1",
-        description:
-          "Eight simultaneous deliveries of one message store one row, in the integration test against real Postgres",
-      },
-      {
-        label: "Tool calls",
-        value: String(KHATAGO_TOOL_COUNT),
-        description:
-          "Gemini function-calling surface: transactions, receivables, payments, ledgers, reminders",
-      },
-      {
-        label: "Evals",
-        value: `${KHATAGO_EVAL_COUNT}/${KHATAGO_EVAL_COUNT}`,
-        description:
-          "Fixture conversations through the production loop under a scripted model, in CI, under both engines. Reproduce in the repository: npm run evals; npm run evals -- --engine=langgraph",
-      },
-      {
-        label: "Languages",
-        value: "3",
-        description:
-          "Full i18n across English, Hindi, and Gujarati for both UI and bot responses",
-      },
-      {
-        label: "Credential storage",
-        value: "AES-256-GCM",
-        description:
-          "Users bring their own Gemini key, encrypted at rest with authenticated encryption and a random IV per write. No read path returns it — not even to the person who saved it",
-      },
-    ],
-    features: [
-      "Natural Language WhatsApp Bot: Record sales, purchases, and expenses like you talk.",
-      "AI Receipt Processing: Send bill photos to WhatsApp - the AI extracts and records all details.",
-      "CA & Accountant Portal: Date-range exports in CSV and Tally-ready formats.",
-      "Dynamic i18n Engine: Full UI in 3 languages (English, Hindi, Gujarati).",
-      "Financial Analytics: Real-time charts for sales, purchases, and net profit trends.",
-      "Zero-App Footprint: Manage your entire business accounting without ever leaving WhatsApp.",
-      "Bring-your-own AI key: add your own Gemini key in Settings, encrypted at rest, removable at any time.",
-      "MCP server: summaries, receivables, a customer's ledger, recording a payment and creating a transaction, callable from Claude Desktop or Cursor.",
-      "Voiding: send '#undo' on WhatsApp or void from the dashboard. A voided row leaves every total and export, and a sale whose receivable already has payments is refused.",
-    ],
-    techStack: [
-      "Frontend: Next.js (App Router), React, Tailwind CSS, Recharts, i18next",
-      "Backend: Next.js API routes (Node.js, TypeScript), Prisma ORM, PostgreSQL; a standalone Node worker process; a stdio MCP server",
-      "AI & Messaging: Google Gemini AI (function-calling + Vision OCR), WhatsApp Cloud API; agent loop as a resumable state machine, promptproof evals, LangGraph.js as a comparison engine behind a flag, MongoDB adapter for traces (opt-in)",
-      "Infrastructure: Supabase-hosted PostgreSQL, Vercel for the web app, one Docker image running web + worker as two processes, Postgres-backed job queue with a dead-letter queue",
-    ],
-    problem:
-      "Small business owners in India struggle with complex accounting software. They often rely on manual notebooks (Khatas), which lead to data loss, calculation errors, and delays in GST compliance.",
-    solution:
-      "A 'zero-learning-curve' platform that works where the user already is: WhatsApp. By combining the simplicity of chat with the power of AI, KhataGO makes business accounting as easy as sending a message.",
-    challengesSolved:
-      "Meta's WhatsApp Cloud API delivers at least once, so the same message arrives twice — and an LLM call is expensive enough that deduplicating after it is too late. Idempotency lives in Postgres instead of a cache: the message id is a unique column, so a duplicate insert fails at the DB, and processing starts with a conditional UPDATE that flips aiStatus PENDING→PROCESSING only if it is still PENDING. If that update changes zero rows, another delivery already claimed the message and this one exits — concurrent redeliveries yield exactly one Gemini run and one ledger write, with no cache to fall out of sync with the audit row. The webhook persists the message and acknowledges Meta immediately; a containerized polling worker drains the queue — the Postgres table itself, claimed with the same atomic conditional UPDATE, retried with exponential backoff and jitter, and dead-lettered after three attempts with an audited admin replay — so a burst never times out the handler and a crash mid-run is picked up within seconds rather than at the next cron. The Gemini OCR pipeline downloads the WhatsApp image, sends it to Gemini Vision, and maps the extracted JSON (merchant, amount, date, line items) to a ledger transaction. Tally XML export is the fiddly part: the voucher schema needs specific date formatting, ledger name lookups, and GST field structure — wrong XML silently fails to import, so it has its own unit-test suite.",
-    userFlow: [
-      {
-        step: "Onboarding",
-        description:
-          "Business owners sign up on the web portal with their mobile number and a one-time code, then message the KhataGO WhatsApp number.",
-      },
-      {
-        step: "Master Data Setup",
-        description:
-          "Configure customer/vendor records and categories in the web dashboard.",
-      },
-      {
-        step: "Transaction Logging",
-        description:
-          "Send text messages or photos of bills directly to the KhataGO WhatsApp bot.",
-      },
-      {
-        step: "AI Processing OCR",
-        description:
-          "The AI agent reads receipts via OCR and records the transactions automatically.",
-      },
-      {
-        step: "Reporting & Export",
-        description:
-          "Review monthly GST summaries and export Tally-compatible XML vouchers for accountants.",
-      },
-    ],
-    showcases: [
-      {
-        title: "Business Ledger Dashboard",
-        description:
-          "A responsive, single-page summary tracking daily, weekly, and monthly incoming/outgoing financial trends.",
-        image: "/Images/khatago/dashboard.png",
-      },
-      {
-        title: "Transaction Activity Feed",
-        description:
-          "A chronological list of all categorized invoices, expenses, and payments with immediate export and edit capabilities.",
-        image: "/Images/khatago/transactions.png",
-      },
-      {
-        title: "Monthly Revenue & GST Portal",
-        description:
-          "An integrated report generation interface allowing CA firms to download precise GST-ready and Tally XML statements.",
-        image: "/Images/khatago/reports.png",
-      },
-    ],
-  },
-  {
     id: "ballast",
     title: "BALLAST",
     description:
@@ -1212,4 +1214,13 @@ export const projects: Project[] = rawProjects.map((project) =>
         image: generatedCover(project.title, project.description),
       }
     : project
+);
+
+/**
+ * Projects he built on his own time: everything except the two ContextQA
+ * products, whose titles end "(ContextQA)". The portfolio FAQ says "N side
+ * projects" — it said 10 while the page showed 8 plus the two company ones.
+ */
+export const sideProjects: Project[] = projects.filter(
+  (project) => !/\(ContextQA\)$/.test(project.title)
 );
