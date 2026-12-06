@@ -67,7 +67,6 @@ export const metadata: Metadata = {
     "Web Development Portfolio",
     "React Developer Work",
     "Node.js Projects",
-    "MERN Stack Applications",
     "Software Engineer Portfolio",
     "JavaScript Projects",
     "TypeScript Projects",

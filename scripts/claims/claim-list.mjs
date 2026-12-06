@@ -222,10 +222,11 @@ export const CLAIMS = [
     localFile: "claims",
     localPattern: /KHATAGO_EVAL_COUNT = (\d+)/,
     repo: "Shailesh93602/KhataGO",
-    path: "evals/cases.ts",
-    // One `id: "..."` per fixture conversation. The same number is what
-    // `npm run evals` reports as its case count under either engine.
-    sourceCount: /^\s*id: "/gm,
+    // The recorded baseline, one `"id": "..."` per case. evals/cases.ts builds
+    // most cases from helpers, so counting its `id:` lines undercounts (32
+    // against 113 on 2026-12-06). This is what `npm run evals` reports.
+    path: "evals/baseline.json",
+    sourceCount: /^\s*"id": "/gm,
     privateRepo: true,
   },
   // ── The projects this file did not cover ──────────────────────────────

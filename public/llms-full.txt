@@ -21,15 +21,14 @@
 
 ## Professional Experience
 
-### Software Engineer — ContextQA (July 10, 2025 – Present)
+### Software Engineer — ContextQA (August 2025 – Present)
 **Company:** https://contextqa.com
 **Stack:** Node.js, TypeScript, Express.js, Redis, PostgreSQL, MongoDB, Prisma, Playwright, WebdriverIO/Appium, LambdaTest, noVNC over WebSockets, Docker, GKE, Chrome Extensions
 
-**Current role:** owns the Node.js/TypeScript backend of ContextQA's core QA-automation platform, a polyglot system. Pattern level only — no company metrics or customer names:
+**Current role:** built and owns the multi-tenant integrations service, and works across the session control plane and on-prem diagnostics of ContextQA's core QA-automation platform. Pattern level only — no company metrics or customer names:
 - Test-execution engine orchestrating concurrent browser and mobile runs across Playwright, WebdriverIO/Appium and LambdaTest; live browser-session streaming over WebSockets (noVNC proxied through a Node control plane); a debug engine with breakpoints and resume-from-checkpoint.
 - Primary author of the integrations engine (Node/TypeScript): GitHub App, GitLab and Linear OAuth, Slack Block Kit bot, webhook ingestion — made multi-tenant by moving OAuth handshake state from per-pod memory to Redis with an atomic Lua read-and-delete, resolving tenants by installation id, and keeping the token vault ciphertext-only at rest.
-- Session control plane on GKE: pre-warmed pod pool over Redis, idempotent stop with first-terminal-wins status ordering, request trace ids via AsyncLocalStorage, stable error codes plus a diagnostics bundle for on-prem customers, pod eviction protection and memory budgeting.
-- Presigned-URL chokepoint so private S3/MinIO/GCS buckets work on-prem; PR-impact analysis where a webhook and an MCP tool call share one path.
+- Session control plane on GKE: idempotent stop with first-terminal-wins status ordering, request trace ids via AsyncLocalStorage, stable error codes plus a diagnostics bundle for on-prem customers, pod eviction protection and memory budgeting.
 
 **First 2-3 months at ContextQA (shipped):** two production Chrome extensions, now maintained by the team:
 
@@ -44,7 +43,7 @@
 **Stack:** React.js, Node.js, Express.js, TailwindCSS, PostgreSQL, Supabase, OAuth, Stripe, Firebase
 
 Key projects:
-- **Brightmont (EdTech):** Education scheduling platform integrating Teachworks API with Python/Cplex scheduling optimization, AWS S3 cloud storage, real-time calendar UI with advanced data manipulation
+- **Brightmont (EdTech):** Education scheduling platform integrating Teachworks API with a third-party scheduling optimizer, AWS S3 cloud storage, real-time calendar UI with advanced data manipulation
 - **The ASL Shop (E-learning):** American Sign Language platform — Dictionary module with Coda sync, Supabase auth from scratch, course and quiz features
 - **Proleven (Corporate LMS):** Critical production bug fixes, email workflow reliability improvements, notification trigger system refactoring
 
@@ -114,7 +113,7 @@ WhatsApp-first AI accounting platform for Indian SMBs:
 - **Gemini AI OCR pipeline:** WhatsApp image URL → download to buffer → Gemini Vision API → structured JSON (merchant, amount, date, line items) → ledger transaction.
 - **Tally XML export:** Generates TALLYMESSAGE XML vouchers for accountants. Non-trivial: Tally requires specific date format, ledger name lookup from master data, and precise GST field structure. Wrong XML silently fails to import.
 - **Fast webhook ack + a worker over Postgres:** The handler persists the message and returns to Meta immediately. A containerized polling worker (a standalone Node process in the same Docker image as the web app) drains the queue — the Postgres table itself, claimed with an atomic conditional UPDATE, retried with exponential backoff and jitter (250ms → 30s), dead-lettered after 3 attempts, with an audited admin replay. No broker: the table already has visibility timeouts (`aiClaimedAt`) and attempt counts, and a second system whose state can disagree with the first would only add a failure mode.
-- **Agent loop as a resumable state machine (merged 2026-09-05, in the live deploy):** the model's plan for each turn is persisted before any tool runs; a write tool commits in the same transaction as its step, so a crash resumes from the last durable turn and at-most-once execution is a property of the database, not of control flow. Bring-your-own Gemini keys get per-key cooldown isolation. Each run is traced as one document (Postgres JSONB by default, a MongoDB adapter opt-in). 21 deterministic evals run in CI through promptproof under both the default loop and a LangGraph.js rendering behind a flag; retention crons bound traces, runs and steps.
+- **Agent loop as a resumable state machine (merged 2026-09-05, in the live deploy):** the model's plan for each turn is persisted before any tool runs; a write tool commits in the same transaction as its step, so a crash resumes from the last durable turn and at-most-once execution is a property of the database, not of control flow. Bring-your-own Gemini keys get per-key cooldown isolation. Each run is traced as one document (Postgres JSONB by default, a MongoDB adapter opt-in). 113 deterministic evals run in CI through promptproof under both the default loop and a LangGraph.js rendering behind a flag; retention crons bound traces, runs and steps.
 - **MCP server:** a Model Context Protocol server over stdio JSON-RPC 2.0, run locally from the repository (`npx tsx --conditions=react-server mcp-server/server.ts`) and scoped to one user's ledger by `KHATAGO_USER_ID`. Tools: monthly summary, receivables by status, a customer's ledger, record a payment (through the app's own compare-and-set write path, with an audit row) and create a transaction; both write tools take a dry-run flag.
 - **Voiding and `#undo`:** `POST /api/transactions/[id]/void` (dashboard) and `#undo` on WhatsApp (the user's latest transaction) take a row out of every total and export, optionally add a reversal memo, and write an audit row. A sale whose receivable already has payments is refused rather than orphaning the money, and a retried `#undo` message answers with the transaction it already voided instead of voiding the next one.
 - **i18next:** Full UI in English, Hindi, and Gujarati.
@@ -175,7 +174,7 @@ The Stripe `Idempotency-Key` pattern as a library: an atomic claim so two simult
 **GitHub:** https://github.com/Shailesh93602/promptproof
 **Stack:** TypeScript, zero runtime dependencies, Vitest
 
-LLM eval and regression-diff kit: define cases, grade outputs, save a baseline, and fail CI on any pass-to-fail transition. Graders for exact match, includes, regex, JSON shape and token overlap, plus bring-your-own. KhataGO uses it to score its 21 deterministic evals in CI under both its own agent loop and a LangGraph.js engine. 27 tests, no API key needed to exercise the harness.
+LLM eval and regression-diff kit: define cases, grade outputs, save a baseline, and fail CI on any pass-to-fail transition. Graders for exact match, includes, regex, JSON shape and token overlap, plus bring-your-own. KhataGO uses it to score its 113 deterministic evals in CI under both its own agent loop and a LangGraph.js engine. 27 tests, no API key needed to exercise the harness.
 
 ---
 

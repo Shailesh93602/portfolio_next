@@ -53,14 +53,16 @@ export const BALLAST_CHECKER_FINDINGS = 18;
 export const KHATAGO_TOOL_COUNT = 10;
 
 /**
- * Fixture conversations in `evals/cases.ts` in Shailesh93602/KhataGO. Each runs
- * through the production agent loop under a scripted model in CI, scored by
- * promptproof, under both engines (the hand-rolled loop and the LangGraph.js
- * rendering behind `--engine=langgraph`).
- * Reproduce: `grep -cE '^\s*id: "' evals/cases.ts`, or run them:
+ * Eval cases in Shailesh93602/KhataGO, as recorded in `evals/baseline.json`
+ * (113 cases, 113 passed on main, 2026-12-06). Each runs through the
+ * production agent loop under a scripted model in CI, scored by promptproof,
+ * under both engines (the hand-rolled loop and the LangGraph.js rendering
+ * behind `--engine=langgraph`). `evals/cases.ts` builds most cases from
+ * helpers, so counting `id:` lines there undercounts (32).
+ * Reproduce: `grep -cE '^\s*"id": "' evals/baseline.json`, or run them:
  * `npm run evals && npm run evals -- --engine=langgraph`.
  */
-export const KHATAGO_EVAL_COUNT = 21;
+export const KHATAGO_EVAL_COUNT = 113;
 
 /**
  * The Next.js major in `apps/web/package.json` of Shailesh93602/CodeSenseiSearch.

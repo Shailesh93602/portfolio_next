@@ -101,8 +101,8 @@ export default function NowPage() {
               </strong>{" "}
               GitHub App / GitLab / Linear OAuth and a Slack bot made
               multi-tenant (OAuth state in Redis, tenants resolved by
-              installation id); on GKE, a pre-warmed pod pool, idempotent stop,
-              request trace ids and a diagnostics bundle for on-prem customers.
+              installation id); on GKE, idempotent stop, request trace ids and a
+              diagnostics bundle for on-prem customers.
             </span>
           </li>
           <li className="flex gap-3">

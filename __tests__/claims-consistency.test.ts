@@ -103,12 +103,15 @@ describe("BALLAST test count", () => {
     expect(text).not.toMatch(staleVitest);
   });
 
-  it("the resume and llms.txt state the same number", () => {
+  it("llms.txt states the number, and the resume states none", () => {
+    // BALLAST left the resume on 2026-12-06 (CONSISTENCY.md row 10): off the
+    // canonical LaTeX resume until the defense is recorded and `npm test` is
+    // re-run. The project card and llms.txt keep it.
     const resume = readFileSync(
       join(process.cwd(), "resume", "resume.json"),
       "utf8"
     );
-    expect(resume).toContain(`${BALLAST_TEST_COUNT} tests`);
+    expect(resume).not.toContain("BALLAST");
     expect(resume).not.toMatch(staleTestCount);
     const llms = readFileSync(
       join(process.cwd(), "public", "llms.txt"),
@@ -134,7 +137,20 @@ describe("BALLAST test count", () => {
       join(process.cwd(), "resume", "resume.txt"),
       "utf8"
     );
-    expect(txt).toContain(`${BALLAST_TEST_COUNT} tests`);
+    const source = JSON.parse(
+      readFileSync(join(process.cwd(), "resume", "resume.json"), "utf8")
+    ) as {
+      experience: { bullets: string[] }[];
+      projects: { bullets: string[] }[];
+    };
+    // Every source bullet is in the artifact: it cannot be, unless build.mjs ran.
+    for (const b of [
+      ...source.experience.flatMap((e) => e.bullets),
+      ...source.projects.flatMap((p) => p.bullets),
+    ]) {
+      expect(txt).toContain(b);
+    }
+    expect(txt).not.toContain("BALLAST");
     expect(txt).not.toMatch(staleTestCount);
   });
 });

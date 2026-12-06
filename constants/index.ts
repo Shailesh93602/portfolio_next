@@ -57,7 +57,7 @@ export const experiences: Experience[] = [
   {
     title: "Software Engineer",
     company: "ContextQA",
-    period: "July 2025 - Present",
+    period: "August 2025 - Present",
     companyUrl: COMPANY_LINKS.CONTEXTQA,
     skills: [
       "Node.js",
@@ -77,15 +77,15 @@ export const experiences: Experience[] = [
     // ContextQA's numbers to publish, and the ones he can least verify in a
     // room. The Java (Spring Boot) / Python clause was dropped 2026-09-06:
     // that work is AI-assisted and he has said he cannot defend it in an
-    // interview. The platform is polyglot and he owns the Node/TypeScript
-    // side — say that, and let the rest come up in conversation.
+    // interview. 2026-12-06: "Own the Node.js/TypeScript backend of the core
+    // platform" overstated it; what he owns is the integrations service, and
+    // he works across the rest. Same sentence as the canonical resume.
     description:
-      "Own the Node.js/TypeScript backend of the core QA-automation platform, a polyglot system: the test-execution engine, live browser-session streaming, the integrations engine and the session control plane on GKE. First 2-3 months: shipped 2 Chrome extensions (Vibe Testing + AxeTos).",
+      "Built and own the multi-tenant integrations service (TypeScript, Node.js): GitHub App, GitLab/Linear OAuth, Slack bot, webhooks; and work across the session control plane and on-prem diagnostics. First 2-3 months: shipped 2 Chrome extensions (Vibe Testing + AxeTos).",
     highlights: [
       "Test-execution engine (Node.js) orchestrating concurrent browser and mobile runs across Playwright, WebdriverIO/Appium and LambdaTest; live browser-session streaming over WebSockets (noVNC proxied through a Node control plane); a debug engine with breakpoints and resume-from-checkpoint.",
       "Primary author of the integrations engine (Node/TypeScript): GitHub App, GitLab and Linear OAuth, Slack Block Kit bot, webhook ingestion — made multi-tenant by moving OAuth handshake state from per-pod memory to Redis with an atomic Lua read-and-delete, resolving tenants by installation id, and keeping the token vault ciphertext-only at rest.",
-      "Session control plane on GKE: pre-warmed pod pool over Redis, idempotent stop with first-terminal-wins status ordering, request trace ids via AsyncLocalStorage, stable error codes plus a diagnostics bundle for on-prem customers, pod eviction protection and memory budgeting.",
-      "Presigned-URL chokepoint so private S3/MinIO/GCS buckets work on-prem; PR-impact analysis where a webhook and an MCP tool call share one path.",
+      "Session control plane on GKE: idempotent stop with first-terminal-wins status ordering, request trace ids via AsyncLocalStorage, stable error codes plus a diagnostics bundle for on-prem customers, pod eviction protection and memory budgeting.",
       "AxeTos (shipped in first 2-3 months): Chrome extension + Node.js backend for WCAG A/AA/AAA auditing with fix suggestions and precise DOM locators.",
       "Vibe Testing (shipped in first 2-3 months): Chrome extension for AI-assisted UI testing — real-time log streaming over WebSockets, screenshot capture, AI-generated bug scenarios, chat-based fix workflows.",
     ],
@@ -107,12 +107,11 @@ export const experiences: Experience[] = [
       "Firebase",
     ],
     description:
-      "Full-stack developer across three simultaneous client products in EdTech, e-commerce, and corporate training. Managed competing deadlines across different stacks and codebases.",
+      "Full-stack developer across three simultaneous client products in EdTech, sign-language e-learning and corporate training. Managed competing deadlines across different stacks and codebases.",
     highlights: [
-      "Brightmont (EdTech scheduling): Integrated Teachworks scheduling API with Python/Cplex optimization service, synchronized large datasets, built real-time calendar UI with S3 file workflows.",
+      "Brightmont (EdTech scheduling): Integrated Teachworks scheduling API with a third-party scheduling optimizer, synchronized large datasets, built real-time calendar UI with S3 file workflows.",
       "The ASL Shop (Sign Language e-learning): Built Dictionary module with advanced search and Coda sync, implemented Supabase auth from scratch, contributed to course and quiz features.",
       "Proleven (Corporate LMS): Resolved critical production bugs, improved email workflow reliability, streamlined notification trigger systems.",
-      "Delivered all three client engagements on schedule.",
     ],
   },
   {

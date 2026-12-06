@@ -1,46 +1,40 @@
 Shailesh Chaudhari
-Software Engineer - TypeScript/Node, backend-strongest, applied AI
+Software Engineer - AI Agents & Backend Systems
 shailesh93602@gmail.com | +91 9313026530 | github.com/Shailesh93602 | linkedin.com/in/shaileshbhaichaudhari | shaileshchaudhari.vercel.app
 
 SUMMARY
-TypeScript/Node full-stack engineer with 2.5+ years shipping production systems end to end: multi-tenant test-execution infrastructure, idempotent webhook pipelines, real-time platforms, and LLM tool-calling agents inside products. Frontend in React/Next.js, audited to WCAG 2.1 AA. Focused on correctness: concurrency control, deterministic testing, and verification that asserts real outcomes.
+I build LLM agents that take real actions, and the reliable multi-tenant backends under them: 2+ years full-time, now at an AI-native test-automation startup, plus KhataGO, my live WhatsApp AI bookkeeping agent. I use AI coding agents daily and own every line they ship.
 
 EXPERIENCE
 Software Engineer, ContextQA (Aug 2025 - Present)
-- Own the Node.js/TypeScript backend of the core QA-automation platform, a polyglot system: a test-execution engine orchestrating concurrent browser and mobile runs (Playwright, WebdriverIO/Appium, LambdaTest), live browser-session streaming (noVNC) over WebSockets through a Node control plane, and a debug engine with breakpoints and resume-from-checkpoint.
-- Primary author of the integrations engine (Node/TypeScript): GitHub App, GitLab and Linear OAuth, Slack Block Kit bot, webhook ingestion. Made it multi-tenant: OAuth handshake state moved from per-pod memory to Redis with an atomic Lua read-and-delete, tenant resolution by installation id, token vault ciphertext-only at rest.
-- Node session control plane on GKE: pre-warmed pod pool over Redis, idempotent stop with first-terminal-wins status ordering, request trace ids via AsyncLocalStorage, stable error codes and a diagnostics bundle for on-prem customers, pod eviction protection and memory budgeting.
-- Presigned-URL chokepoint so private S3/MinIO/GCS buckets work on-prem; PR-impact analysis flow where a webhook and an MCP tool call share one path.
-- Shipped 2 products end to end (React/Next.js + Node.js): Vibe Testing, an AI-assisted UI-testing extension streaming live logs over WebSockets, and AxeTos, a WCAG A/AA/AAA auditor with precise DOM locators. Both still in use.
+- Built and own the multi-tenant integrations service (TypeScript, Node.js): GitHub App, GitLab/Linear OAuth, Slack bot, webhooks; OAuth state in Redis via an atomic Lua read-and-delete, tenant routing by installation ID, tokens encrypted at rest.
+- Hardened the session control plane running concurrent browser test sessions on Kubernetes (GKE) over WebSockets and Redis: first-terminal-status-wins ordering, an idempotent stop API, and a safe-to-delete state that protects post-run uploads.
+- Made on-prem deployments debuggable: cross-service trace IDs (AsyncLocalStorage), stable error codes, a deep health check, a redacted diagnostics bundle and pod-death reasons (OOMKilled, evicted).
+- Cut test-pod evictions from 8 to 0 in the observed window by tracing two root causes in the cluster audit log: autoscaler evictions, and a RAM-backed /dev/shm counted against the pod's memory limit.
+- Shipped two products end to end: Vibe Testing, an AI-assisted UI-testing Chrome extension with live logs over WebSockets, and AxeTos, a WCAG A/AA/AAA accessibility auditor. Both are still in use.
 
 Software Developer, eSparkBiz Technologies (Aug 2024 - Jul 2025)
-- Delivered 3 client products full-stack in React and Node.js (EdTech scheduling, sign-language e-learning, corporate LMS), all on schedule; integrated a third-party scheduling API with a Python/CPLEX optimizer, built the real-time calendar UI, and AWS S3 file workflows.
+- Delivered 3 client products full-stack (React, Node.js): EdTech scheduling, sign-language e-learning and a corporate LMS, with a third-party scheduling optimizer, a real-time calendar UI and AWS S3 file workflows.
 
 Software Developer Intern, eSparkBiz Technologies (Jan 2024 - Aug 2024)
-- Built REST APIs and React/Next.js interfaces with authentication and role-based access control (RBAC); integrated Stripe payments and Supabase authentication.
+- Built REST APIs and Next.js interfaces with authentication, RBAC, Stripe payments and Supabase auth.
 
 PROJECTS
-KhataGO - WhatsApp-first bookkeeping for Indian MSMEs (khatago.vercel.app)
-- Idempotency-guarded reconciliation pipeline: Meta webhook -> DB-enforced dedup -> LLM function-calling (10 tools) -> ledger writes -> Tally XML export. Exactly-once effects over an at-least-once channel via a unique constraint, not a distributed lock: 8 simultaneous deliveries of one message collapse to one stored row; 8 concurrent executors of one agent write step commit exactly one ledger row.
-- Containerized (Docker) polling worker over a PostgreSQL-backed queue with an atomic claim, exponential backoff with jitter, and a dead-letter queue (DLQ) with audited replay.
-- Next.js/React app in three languages (English, Hindi, Gujarati) with locale-aware invoices and GST reporting; bring-your-own Gemini key encrypted at rest (AES-256-GCM).
+KhataGO - AI bookkeeping agent on WhatsApp for Indian small businesses (khatago.vercel.app)
+- LLM agent with 10 function-calling tools (Gemini) that turns WhatsApp text, voice notes and bill photos into ledger entries, GST reports and Tally exports in English, Hindi and Gujarati. Live; first-shop pilot starting.
+- Exactly-once effects over at-least-once webhooks via a unique constraint, not a lock: 8 simultaneous deliveries of one message store one row. Fixed a payment race with compare-and-set writes, proven by real-PostgreSQL tests.
+- Dockerized worker over a PostgreSQL queue with an atomic claim, backoff with jitter and a dead-letter queue; bring-your-own LLM keys encrypted with AES-256-GCM.
 
-BALLAST - deterministic simulation of a multi-tenant session control plane (github.com/Shailesh93602/ballast)
-- Per-tenant concurrency caps, quota windows, and leases over an unreliable substrate; every run is a pure function of one integer seed and replays byte-identically, verified across 1,000 seeds.
-- Verified 4 independent ways: 8 invariants, a reference oracle, mutation testing (352 of 362 mutants killed, 291 tests), and a self-verifying shrinker. Found 29 real bugs, 18 of them in the checker rather than the implementation.
-- Measured 3 concurrency-control strategies for a flash sale against a real PostgreSQL under 200 concurrent buyers: read-then-write sold 200 of 5 units; conditional update and optimistic versioning each sold exactly 5.
-
-EduScale - real-time coding battles over Socket.io and Redis (eduscale.vercel.app, github.com/Shailesh93602/DevScale)
-- Designed for horizontal scaling across Node.js instances: Socket.io Redis adapter for cross-instance pub/sub, Redlock distributed mutex on battle start, per-key circuit breakers around LLM calls, and Prometheus metrics.
-- Next.js/React frontend with role-gated routes, audited to WCAG 2.1 AA by automated axe checks that run on every public route in CI.
+EduScale - real-time coding battles and AI learning platform (github.com/Shailesh93602/DevScale)
+- Designed for horizontal scaling across Node.js instances: Socket.io Redis adapter for cross-instance pub/sub, a Redlock mutex on battle start, Elo matchmaking and Prometheus metrics.
+- AI code review, an AI tutor and pgvector RAG recommendations on a shared LLM layer with per-key circuit breakers; WCAG 2.1 AA checks on every public route in CI.
 
 SKILLS
-- Languages: TypeScript, JavaScript, SQL, C++ (DSA)
-- Frontend: React, Next.js, Tailwind CSS, shadcn/ui, accessibility (WCAG 2.1 AA)
-- Backend: Node.js, Express, NestJS, Socket.io, Prisma, REST APIs
-- Data: PostgreSQL, Redis, MongoDB
-- Infrastructure: Docker / Docker Compose, GitHub Actions (CI/CD), GKE (exposure), Vercel, Supabase, AWS S3
-- AI: LLM function/tool calling (Gemini), multi-model fallback, per-key isolation, bring-your-own-key encryption, evals, MCP tools, pgvector RAG
+- AI: LLM agents, tool calling, MCP, RAG (pgvector), evals, multi-model fallback, Claude Code
+- Languages: TypeScript, JavaScript, SQL, C++
+- Backend: Node.js, NestJS, Express, REST, WebSockets (Socket.io), Prisma, queues/DLQ, idempotency, OAuth, webhooks
+- Data and infra: PostgreSQL, Redis, MongoDB, Docker, Kubernetes (GKE, worked in), GitHub Actions, AWS S3, Vercel, Supabase
+- Frontend: React, Next.js, Tailwind CSS, accessibility (WCAG 2.1 AA)
 
 EDUCATION
 - B.E. in Information Technology, Government Engineering College, Bhavnagar, Gujarat - 2020 to 2024 - CGPA 7.99/10

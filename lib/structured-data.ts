@@ -139,7 +139,11 @@ export const personSchema = {
         // engines and AI crawlers. Describing the architecture is
         // true and needs no benchmark; the latency figure can come
         // back the day the load test produces one.
-        "Real-time engineering learning platform with coding battles over WebSockets, designed for horizontal scaling with a Redis pub/sub adapter",
+        //
+        // 2026-12-06: "with coding battles over WebSockets" beside the live
+        // URL implied battles run there. They do not (Vercel serverless holds
+        // no socket); say so.
+        "Engineering learning platform with real-time coding battles designed to scale across Node.js instances (battles run locally; hosting pending)",
       url: "https://eduscale.vercel.app/",
       codeRepository: "https://github.com/Shailesh93602/devscale",
       programmingLanguage: ["TypeScript", "JavaScript"],

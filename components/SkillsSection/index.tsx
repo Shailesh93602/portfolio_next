@@ -8,46 +8,53 @@ import { Skill } from "@/types";
 // the resume's contact block stays out of the client bundle; a test holds them equal.
 export const SKILLS: Skill[] = [
   {
-    category: "Languages",
-    items: ["TypeScript", "JavaScript", "SQL", "C++ (DSA)"],
+    category: "AI",
+    items: [
+      "LLM agents",
+      "tool calling",
+      "MCP",
+      "RAG (pgvector)",
+      "evals",
+      "multi-model fallback",
+      "Claude Code",
+    ],
   },
   {
-    category: "Frontend",
-    items: [
-      "React",
-      "Next.js",
-      "Tailwind CSS",
-      "shadcn/ui",
-      "accessibility (WCAG 2.1 AA)",
-    ],
+    category: "Languages",
+    items: ["TypeScript", "JavaScript", "SQL", "C++"],
   },
   {
     category: "Backend",
-    items: ["Node.js", "Express", "NestJS", "Socket.io", "Prisma", "REST APIs"],
-  },
-  { category: "Data", items: ["PostgreSQL", "Redis", "MongoDB"] },
-  {
-    category: "Infrastructure",
     items: [
-      "Docker / Docker Compose",
-      "GitHub Actions (CI/CD)",
-      "GKE (exposure)",
+      "Node.js",
+      "NestJS",
+      "Express",
+      "REST",
+      "WebSockets (Socket.io)",
+      "Prisma",
+      "queues/DLQ",
+      "idempotency",
+      "OAuth",
+      "webhooks",
+    ],
+  },
+  {
+    category: "Data and infra",
+    items: [
+      "PostgreSQL",
+      "Redis",
+      "MongoDB",
+      "Docker",
+      "Kubernetes (GKE, worked in)",
+      "GitHub Actions",
+      "AWS S3",
       "Vercel",
       "Supabase",
-      "AWS S3",
     ],
   },
   {
-    category: "AI",
-    items: [
-      "LLM function/tool calling (Gemini)",
-      "multi-model fallback",
-      "per-key isolation",
-      "bring-your-own-key encryption",
-      "evals",
-      "MCP tools",
-      "pgvector RAG",
-    ],
+    category: "Frontend",
+    items: ["React", "Next.js", "Tailwind CSS", "accessibility (WCAG 2.1 AA)"],
   },
 ];
 

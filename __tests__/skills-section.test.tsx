@@ -77,7 +77,6 @@ describe("SkillsSection", () => {
       "TypeORM",
       "Firebase",
       "Stripe",
-      "OAuth",
       "AWS",
     ]) {
       expect(screen.queryByText(extra)).not.toBeInTheDocument();

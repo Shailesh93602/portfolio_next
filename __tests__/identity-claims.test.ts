@@ -171,7 +171,7 @@ describe("the GeeksforGeeks figure", () => {
   });
 });
 
-describe("the ContextQA platform is polyglot and he owns the Node side", () => {
+describe("ContextQA: what he owns, stated the canonical resume's way", () => {
   // 2026-09-06: "Also contribute to the platform's Java (Spring Boot) and
   // Python services with AI-assisted development" is gone from every surface.
   // He can modify and ship that code with AI help but has said he cannot
@@ -192,16 +192,64 @@ describe("the ContextQA platform is polyglot and he owns the Node side", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("says polyglot rather than reading as a single-language platform", () => {
-    expect(contextqa.description).toMatch(/polyglot/i);
-    expect(contextqa.description).toMatch(/Node\.js\/TypeScript/);
+  // 2026-12-06 (CONSISTENCY.md row 5): "Own the Node.js/TypeScript backend of
+  // the core platform" claimed more than the evidence backs. He built and owns
+  // the integrations service and works across the rest. /about's sentence is
+  // the source; the resume is held to its leading clause.
+  const ownership = contextqa.description.split(":")[0];
+
+  it("/about and the resume state the same ownership clause", () => {
+    expect(ownership).toMatch(/integrations service/);
     const resumeContextqa = resume.experience.find(
       (e) => e.company === "ContextQA"
     )!;
-    expect(resumeContextqa.bullets[0]).toMatch(/polyglot/i);
-    for (const f of ["llms.txt", "llms-full.txt"]) {
-      expect(llms(f)).toMatch(/polyglot/i);
+    expect(resumeContextqa.bullets[0].startsWith(ownership)).toBe(true);
+  });
+
+  it("no surface claims to own the whole Node.js/TypeScript backend", () => {
+    const offenders: string[] = [];
+    for (const file of files) {
+      const text = stripComments(readFileSync(file, "utf8"));
+      const m = text.match(/\bowns? the Node(?:\.js)?\/TypeScript backend/i);
+      if (m) offenders.push(`${relative(ROOT, file)}: "${m[0]}"`);
     }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the start month is the /about one on every surface", () => {
+    // Aug 2025, confirmed by the owner 2026-12-06 (CONSISTENCY.md row 1).
+    // /about's period is the source; every other surface is derived from it.
+    const start = contextqa.period.split(" - ")[0]; // "August 2025"
+    const [month, year] = start.split(" ");
+    const short = `${month.slice(0, 3)} ${year}`; // "Aug 2025"
+    const resumeContextqa = resume.experience.find(
+      (e) => e.company === "ContextQA"
+    )!;
+    expect(resumeContextqa.start).toBe(short);
+    expect(llms("llms.txt")).toContain(
+      `${short} – present: Software Engineer at ContextQA`
+    );
+    expect(llms("llms-full.txt")).toContain(`ContextQA (${start} – Present)`);
+    expect(
+      portfolioFaq(10)
+        .map((f) => f.answer)
+        .join(" ")
+    ).toContain(`ContextQA from ${start} onwards`);
+
+    // And no surface puts a different 2025 month in front of "present".
+    const offenders: string[] = [];
+    for (const file of files) {
+      const text = stripComments(readFileSync(file, "utf8"));
+      for (const m of Array.from(
+        text.matchAll(
+          /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (?:\d{1,2}, )?2025\s*[–-]\s*present/gi
+        )
+      )) {
+        if (m[1].toLowerCase() !== month.slice(0, 3).toLowerCase())
+          offenders.push(`${relative(ROOT, file)}: "${m[0]}"`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -289,15 +337,16 @@ describe("eSparkBiz tenure", () => {
   });
 });
 
-describe("no incident-free claim", () => {
-  it("neither the resume nor /about promises zero production incidents", () => {
+describe("no incident-free or on-schedule claim", () => {
+  it("neither the resume nor /about promises zero incidents or an on-time record", () => {
     // Unverifiable, and /about says "Resolved critical production bugs" two
-    // bullets earlier. "Delivered on schedule" is the claim the work backs.
+    // bullets earlier. "Delivered on schedule" replaced it, and went too on
+    // 2026-12-06: no evidence behind it either (CONSISTENCY.md row 12).
     const text = [JSON.stringify(resume), JSON.stringify(experiences)].join(
       "\n"
     );
     expect(text).not.toMatch(/(zero|no) production incidents/i);
-    expect(text).toMatch(/on schedule/);
+    expect(text).not.toMatch(/on schedule/i);
   });
 });
 
@@ -386,10 +435,13 @@ describe("years of experience", () => {
   const years = PROFILE.role.yearsExperience;
 
   it("is rendered from PROFILE, in each surface's own phrasing", () => {
-    expect(PROFILE_META.yearsApprox).toBe(`~${years} years`);
+    // 2026-12-06: one base everywhere, full-time (CONSISTENCY.md row 3). A
+    // bare "2.5+ years" read as full-time to a screener and was true only
+    // with the internship counted.
+    expect(PROFILE_META.yearsApprox).toBe(`${years}+ years full-time`);
     expect(PROFILE_META.yearsFloor).toBe(`${years}+ years`);
     expect(PROFILE_META.yearsSentence).toBe(
-      `About ${years} years of professional experience`
+      `${years}+ years of full-time experience (plus an internship)`
     );
     expect(PROFILE.bio.oneLine).toContain(PROFILE_META.yearsApprox);
     expect(
@@ -402,10 +454,13 @@ describe("years of experience", () => {
     );
   });
 
-  it("the home page derives it rather than carrying its own literal", () => {
+  it.each([
+    ["app", "HomeContent.tsx"],
+    ["app", "about", "AboutContent.tsx"],
+  ])("%s/%s derives it rather than carrying its own literal", (...segments) => {
     // A server-rendered string check would pass on a hardcoded copy; reading
     // the source proves the page cannot fork on its own.
-    const src = readFileSync(join(ROOT, "app", "HomeContent.tsx"), "utf8");
+    const src = readFileSync(join(ROOT, ...segments), "utf8");
     expect(src).toContain("PROFILE_META.yearsApprox");
     expect(stripComments(src)).not.toMatch(/[~+]?\d(?:\.\d)? years/);
   });
@@ -414,14 +469,14 @@ describe("years of experience", () => {
     // These cannot import PROFILE (plain text / JSON consumed by a build), so
     // this is the join between them and the constant.
     expect(llms("llms.txt")).toContain(PROFILE_META.yearsApprox);
-    expect(resume.summary).toContain(PROFILE_META.yearsFloor);
+    expect(resume.summary).toContain(`${PROFILE_META.yearsFloor} full-time`);
   });
 
   it("the compiled resume.txt was rebuilt, and states it too", () => {
     // resume.txt is the cheap proof that `node resume/build.mjs` ran: the PDF
     // a recruiter opens and the DOCX a portal parses come out of the same run.
     const txt = readFileSync(join(ROOT, "resume", "resume.txt"), "utf8");
-    expect(txt).toContain(PROFILE_META.yearsFloor);
+    expect(txt).toContain(`${PROFILE_META.yearsFloor} full-time`);
   });
 
   it("no surface states a different figure", () => {
@@ -429,9 +484,14 @@ describe("years of experience", () => {
     // stray "5" — the first draft of this guard reported the correct résumé
     // line as an offender, which is how a guard gets loosened and stops
     // catching anything.
+    //
+    // The exclusion is `${years}` NOT followed by a decimal, so with years = 2
+    // a stale "2.5 years of experience" is still reported. `(?!2\b)` would
+    // have exempted it: the word boundary sits between "2" and ".".
+    const y = String(years).replace(".", "\\.");
     const yearsPattern = new RegExp(
-      `(?<![\\d.])(?!${years}\\b)\\d(?:\\.\\d)?\\+?\\s*years?\\s+(?:of\\s+)?` +
-        `(?:professional\\s+)?(?:experience|in the industry|shipping|building)`,
+      `(?<![\\d.])(?!${y}(?![.\\d]))\\d(?:\\.\\d)?\\+?\\s*years?\\s+(?:of\\s+)?` +
+        `(?:professional\\s+|full-time\\s+)?(?:experience|in the industry|shipping|building|full-time)`,
       "gi"
     );
     const offenders: string[] = [];

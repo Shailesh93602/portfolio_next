@@ -17,7 +17,7 @@ import SocialLink from "./components/SocialLink";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SOCIAL_LINKS } from "@/lib/constants";
-import { PROFILE_META } from "@/lib/profile";
+import { PROFILE, PROFILE_META } from "@/lib/profile";
 
 const skills = [
   "TypeScript",
@@ -60,7 +60,7 @@ export default function HomeContent({ featuredPosts }: Props) {
                 Hi, I&apos;m Shailesh Chaudhari
               </h1>
               <h2 className="bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-2xl font-semibold leading-tight text-transparent sm:text-3xl lg:text-3xl">
-                Full-stack engineer with a backend focus
+                {PROFILE.role.positioning}
               </h2>
             </div>
 

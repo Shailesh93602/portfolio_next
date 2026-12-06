@@ -22,13 +22,19 @@
  * hand-maintained copies of a number that changes twice a year is the same
  * shape as the "604+ / 600+ / 700+" GfG fork this file was written to end.
  *
- * The phrasings stay — an approximation and a floor say different, both-true
- * things, and the résumé wants the floor — but the NUMBER comes from here, so
- * editing this line is the whole edit for every surface that renders. The
- * static files that cannot import it (llms.txt, resume.json/txt) are held
- * against this constant by `__tests__/identity-claims.test.ts`.
+ * The phrasings stay, but the NUMBER comes from here, so editing this line is
+ * the whole edit for every surface that renders. The static files that cannot
+ * import it (llms.txt, resume.json/txt) are held against this constant by
+ * `__tests__/identity-claims.test.ts`.
+ *
+ * 2026-12-06: the base is FULL-TIME years, everywhere. It was 2.5, which is
+ * true only if the Jan–Jul 2024 internship counts, and a screener reads
+ * "2.5+ years" as full-time (full-time since Aug 2024). The canonical resume
+ * (career_kit/latex/resume.tex in the hub) says "2+ years full-time"; every
+ * phrasing below says "full-time" or names the internship so the number
+ * cannot be read on a different base. Raise to 3 in Aug 2027.
  */
-const YEARS_EXPERIENCE = 2.5;
+const YEARS_EXPERIENCE = 2;
 
 /**
  * The degree-awarding institution, spelled one way.
@@ -55,7 +61,7 @@ export const PROFILE = {
     // Short phrase that describes what he actually does day-to-day.
     focus:
       "Node.js backend of the core QA-automation platform — a test-execution engine orchestrating Playwright / WebdriverIO / LambdaTest runs, live browser-session streaming over WebSockets, the integrations engine (GitHub, GitLab, Linear, Slack), and the session control plane on GKE",
-    positioning: "Full-stack engineer with a backend focus",
+    positioning: "Software engineer: AI agents and backend systems",
     yearsExperience: YEARS_EXPERIENCE,
   },
 
@@ -158,7 +164,7 @@ export const PROFILE = {
 
   // Positioning bios at three lengths — pick the one that fits the surface.
   bio: {
-    oneLine: `Software Engineer at ContextQA. ~${YEARS_EXPERIENCE} years building backends and full-stack products across QA tooling, EdTech, SaaS, and payments.`,
+    oneLine: `Software Engineer at ContextQA. ${YEARS_EXPERIENCE}+ years full-time building backends and full-stack products across QA tooling, EdTech, SaaS, and payments.`,
 
     short:
       "Software Engineer at ContextQA working on the Node.js backend of the core QA-automation platform — the test-execution engine (Playwright / WebdriverIO / LambdaTest), live browser-session streaming, the integrations engine and the session control plane on GKE. BE in Information Technology from GEC Bhavnagar (2024).",
@@ -176,16 +182,16 @@ export const PROFILE_META = {
   titleTag: `${PROFILE.name.full} — ${PROFILE.role.title}`,
 
   /**
-   * "~2.5 years" — the approximate form, for prose (home page, llms.txt).
-   * Both forms below render the SAME number; only the hedge differs.
+   * "2+ years full-time" — for prose (home page, llms.txt).
+   * All three forms render the SAME number on the SAME (full-time) base.
    */
-  yearsApprox: `~${PROFILE.role.yearsExperience} years`,
+  yearsApprox: `${PROFILE.role.yearsExperience}+ years full-time`,
 
-  /** "2.5+ years" — the floor form, for the résumé summary. */
+  /** "2+ years" — the floor form, for the résumé summary and blog meta. */
   yearsFloor: `${PROFILE.role.yearsExperience}+ years`,
 
-  /** "About 2.5 years of professional experience" — the FAQ's phrasing. */
-  yearsSentence: `About ${PROFILE.role.yearsExperience} years of professional experience`,
+  /** "2+ years of full-time experience (plus an internship)" — the FAQ's phrasing. */
+  yearsSentence: `${PROFILE.role.yearsExperience}+ years of full-time experience (plus an internship)`,
 
   /**
    * The one DSA line: "650+ problems solved on GeeksforGeeks". Every surface

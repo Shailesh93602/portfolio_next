@@ -5,7 +5,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { itemVariants } from "@/constants";
-import { PROFILE } from "@/lib/profile";
+import { PROFILE, PROFILE_META } from "@/lib/profile";
 import { ExperienceSection } from "@/components/ExperienceSection";
 import { EducationSection } from "@/components/EducationSection";
 import AchievementsSection from "@/components/Achievements";
@@ -68,20 +68,21 @@ export default function AboutContent() {
                 className="text-lg leading-relaxed text-muted-foreground"
               >
                 I&apos;m a Software Engineer from Patan, Gujarat, currently
-                based in Ahmedabad. At ContextQA I work on the Node.js backend
-                of the core QA-automation platform: a test-execution engine that
+                based in Ahmedabad, with {PROFILE_META.yearsApprox}. At
+                ContextQA I work on the Node.js backend of the core
+                QA-automation platform: a test-execution engine that
                 orchestrates concurrent browser and mobile runs across
                 Playwright, WebdriverIO and LambdaTest, live browser-session
                 streaming over WebSockets, the integrations engine (GitHub App,
                 GitLab and Linear OAuth, a Slack bot — made multi-tenant by
                 moving OAuth state into Redis), and a session control plane on
-                GKE with a pre-warmed pod pool, idempotent stop and request
-                trace ids. The first 2-3 months I shipped 2 Chrome extensions
-                (Vibe Testing, AxeTos) before moving to the core product. Before
-                ContextQA, I spent {PROFILE.previousRole.tenure} building
-                EdTech, e-commerce, and corporate training platforms end-to-end.
-                On the side I explore distributed systems (Redlock, Socket.io
-                Redis adapter, Prometheus metrics), deterministic simulation and
+                GKE with idempotent stop and request trace ids. The first 2-3
+                months I shipped 2 Chrome extensions (Vibe Testing, AxeTos)
+                before moving to the core product. Before ContextQA, I spent{" "}
+                {PROFILE.previousRole.tenure} building EdTech, sign-language
+                e-learning and corporate training platforms end-to-end. On the
+                side I explore distributed systems (Redlock, Socket.io Redis
+                adapter, Prometheus metrics), deterministic simulation and
                 mutation testing (BALLAST), AI pipelines (Gemini
                 function-calling, OCR), and webhook idempotency patterns. I
                 reach for correctness over convenience.

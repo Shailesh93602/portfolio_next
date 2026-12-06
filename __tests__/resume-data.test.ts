@@ -8,11 +8,15 @@ import fs from "fs";
 import path from "path";
 import resume from "../resume/resume.json";
 import { PROFILE, PROFILE_META } from "@/lib/profile";
-import {
-  BALLAST_MUTANTS_KILLED,
-  BALLAST_MUTANTS_TOTAL,
-  BALLAST_TEST_COUNT,
-} from "@/lib/claims";
+import { experiences } from "@/constants";
+
+/**
+ * The ownership clause, read from the /about ContextQA entry so the resume is
+ * held to the page rather than to a third copy of the sentence.
+ */
+const OWNERSHIP_CLAUSE = experiences
+  .find((e) => e.company === "ContextQA")!
+  .description.split(":")[0];
 
 describe("resume.json — currency and honesty", () => {
   it("lists ContextQA as the single current employer", () => {
@@ -57,17 +61,41 @@ describe("resume.json — currency and honesty", () => {
       // Two spellings were live; eSparkBiz is the company's own.
       "EsparkBiz",
       "Esparkbiz",
+      // 2026-12-06, the consistency pass against the canonical LaTeX resume
+      // (career_kit/latex/resume.tex in the hub; CONSISTENCY.md rows 6, 7,
+      // 10, 12). Each was on the served PDF and is off the canonical resume:
+      // the presign / PR-impact work and the pod pool wait on his call; the
+      // KhataGO webhook path is not a reconciliation; the executors figure is
+      // defense-gated; BALLAST waits on a recorded defense and a fresh run;
+      // "on schedule" and the CPLEX optimizer had no evidence behind them.
+      "Presigned",
+      "PR-impact",
+      "pre-warmed",
+      "reconciliation",
+      "concurrent executors",
+      "BALLAST",
+      "on schedule",
+      "CPLEX",
+      // The headline is AI agents and backend systems, not MERN/full-stack.
+      "MERN",
     ]) {
       expect(raw).not.toContain(banned);
     }
   });
 
-  it("leads with the ratified positioning", () => {
-    expect(resume.title).toBe(
-      "Software Engineer - TypeScript/Node, backend-strongest, applied AI"
-    );
-    expect(resume.summary).toMatch(/TypeScript\/Node/);
-    expect(resume.summary).toMatch(/WCAG 2\.1 AA/);
+  it("leads with the same positioning as the site", () => {
+    // Held to PROFILE.role.positioning (the home hero), not to a literal: the
+    // two are written in different shapes, so the join is the two phrases.
+    for (const phrase of ["ai agents", "backend systems"]) {
+      expect(resume.title.toLowerCase()).toContain(phrase);
+      expect(PROFILE.role.positioning.toLowerCase()).toContain(phrase);
+    }
+    expect(resume.title).toMatch(new RegExp(`^${PROFILE.role.title} - `));
+    expect(resume.summary).not.toMatch(/full-stack/i);
+  });
+
+  it("states years on the full-time base, from PROFILE", () => {
+    expect(resume.summary).toContain(`${PROFILE_META.yearsFloor} full-time`);
   });
 
   it("keeps ContextQA claims at the pattern level — no company metrics", () => {
@@ -78,14 +106,14 @@ describe("resume.json — currency and honesty", () => {
     expect(text).not.toMatch(/\d+\s?%/);
     expect(text).not.toMatch(/[$₹]\s?\d/);
     expect(text).not.toMatch(/\d+\s?(customers|users|clients|teams)\b/i);
-    // The Java/Python clause is gone (see the banned list). What replaces it
-    // is not silence: the first bullet says the platform is polyglot and
-    // names the side he owns, so dropping the clause cannot leave the role
-    // reading as a single-language one.
+    // The Java/Python clause stays off (see the banned list), although the
+    // canonical LaTeX resume now carries one: that is the owner's call to
+    // bring here, not a sync to make silently.
     expect(text).not.toMatch(/\bJava\b/);
-    expect(contextqa.bullets[0]).toMatch(
-      /Own the Node\.js\/TypeScript backend .* a polyglot system/
-    );
+    // 2026-12-06: he owns the integrations service, not the whole backend.
+    // Same clause as /about, read from it.
+    expect(contextqa.bullets[0].startsWith(OWNERSHIP_CLAUSE)).toBe(true);
+    expect(text).not.toMatch(/\bOwn the Node\.js\/TypeScript backend/i);
     // And the skills block no longer carries the "Working exposure" row.
     expect(resume.skills.map((s) => s.label)).not.toContain("Working exposure");
   });
@@ -109,24 +137,16 @@ describe("resume.json — currency and honesty", () => {
     expect(resume.achievements[0]).toBe(PROFILE_META.gfgLine);
   });
 
-  it("states BALLAST's test count from lib/claims.ts", () => {
-    // It said 197 while the README said 202 and the daily claim check was red.
-    const ballast = resume.projects.find((p) => p.name === "BALLAST")!;
-    expect(ballast.bullets.join(" ")).toContain(`${BALLAST_TEST_COUNT} tests`);
-  });
-
-  it("the eSparkBiz bullet claims delivery on schedule, not an incident record", () => {
+  it("the eSparkBiz bullets claim neither an incident record nor a schedule record", () => {
+    // "all on schedule" had no evidence behind it (CONSISTENCY.md row 12).
     const spark = resume.experience.filter((e) => /eSparkBiz/.test(e.company));
     expect(spark).toHaveLength(2);
-    expect(spark[0].bullets[0]).toMatch(/all on schedule/);
+    expect(JSON.stringify(spark)).not.toMatch(/on schedule/i);
   });
 
-  it("features exactly the three resume projects", () => {
-    expect(resume.projects.map((p) => p.name)).toEqual([
-      "KhataGO",
-      "BALLAST",
-      "EduScale",
-    ]);
+  it("features exactly the canonical resume's projects", () => {
+    // BALLAST is off until its defense is recorded and `npm test` re-run.
+    expect(resume.projects.map((p) => p.name)).toEqual(["KhataGO", "EduScale"]);
   });
 
   it("EduScale claims a design for horizontal scaling, not a multi-instance deployment", () => {
@@ -144,6 +164,14 @@ describe("resume.json — currency and honesty", () => {
     expect(text).toMatch(/horizontal scaling across Node\.js instances/);
   });
 
+  it("EduScale does not link the hosted site, where battles do not run", () => {
+    // Vercel serverless holds no socket; a live link beside "real-time coding
+    // battles" implied they run there (CONSISTENCY.md row 11).
+    const edu = resume.projects.find((p) => p.name === "EduScale")!;
+    expect(edu.links.filter((l) => /vercel\.app/.test(l))).toEqual([]);
+    expect(edu.tagline).not.toMatch(/over Socket\.io/);
+  });
+
   it("KhataGO's race numbers say exactly what the named tests assert", () => {
     // whatsapp-webhook.integration.test.ts (CONCURRENCY = 8) asserts one
     // WhatsappMessage row and eight 202s — NOT a ledger entry. The ledger-level
@@ -157,11 +185,12 @@ describe("resume.json — currency and honesty", () => {
       /deliveries[^.]*produce exactly one ledger write/i
     );
     expect(text).toMatch(
-      /8 simultaneous deliveries of one message collapse to one stored row/
+      /8 simultaneous deliveries of one message store one row/
     );
-    expect(text).toMatch(
-      /8 concurrent executors of one agent write step commit exactly one ledger row/
-    );
+    // The executors claim (P14) is defense-gated and off the canonical resume.
+    expect(text).not.toMatch(/concurrent executors/i);
+    // The webhook-to-ledger path is not a reconciliation.
+    expect(text).not.toMatch(/reconcil/i);
   });
 
   it("keeps contact identity intact", () => {
@@ -213,11 +242,14 @@ describe("built resume artifacts", () => {
     const xml = execFileSync("unzip", ["-p", docx, "word/document.xml"], {
       encoding: "utf8",
     });
-    const text = xml.replace(/<[^>]+>/g, "");
-    expect(text).toContain(`${BALLAST_TEST_COUNT} tests`);
-    expect(text).toContain(
-      `${BALLAST_MUTANTS_KILLED} of ${BALLAST_MUTANTS_TOTAL} mutants`
-    );
+    const text = xml
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"');
+    expect(text).toContain(resume.title);
+    expect(text).toContain(resume.summary);
+    expect(text).not.toContain("BALLAST");
     for (const e of resume.experience) {
       expect(text).toContain(`(${e.start} - ${e.end})`);
     }

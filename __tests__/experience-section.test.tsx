@@ -92,7 +92,7 @@ describe("ExperienceSection", () => {
   it("renders experience period information", () => {
     render(<ExperienceSection />);
     // ContextQA period — may appear multiple times in DOM
-    const elements = screen.getAllByText(/July 2025/);
+    const elements = screen.getAllByText(/August 2025 - Present/);
     expect(elements.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,6 +1,6 @@
 # Resume source
 
-**`resume.json` is the single source of truth.** Everything else is compiled from it:
+**Content source: the hub's LaTeX resume** (`Development/RESEARCH/plan_2026-12/career_kit/latex/resume.tex`, outside this repo). `resume.json` mirrors its content; when they disagree the LaTeX file wins. **`resume.json` is the build source** for everything below:
 
 | Artifact                                | Built by                                            | Purpose                                                        |
 | --------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
