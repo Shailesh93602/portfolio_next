@@ -1,0 +1,91 @@
+---
+title: "ubuntu-latest moved to 26.04: pin what Playwright supports"
+description: "Two repos' Playwright jobs failed at install once ubuntu-latest meant Ubuntu 26.04. What the logs prove, the runner pin, and the test that guards it."
+image: "/Images/portfolio1.png"
+date: "2026-12-06"
+readTime: "7 min read"
+featured: false
+llmsTopic: "ubuntu-latest moving to Ubuntu 26.04 (pinning Playwright CI runners)"
+tags:
+  - "CI/CD"
+  - "GitHub Actions"
+  - "Playwright"
+  - "Testing"
+  - "Debugging"
+seoKeywords:
+  - "Shailesh Chaudhari"
+  - "Playwright does not support chromium on ubuntu26.04-x64"
+  - "ubuntu-latest ubuntu 26.04 playwright install fails"
+  - "github actions pin runner ubuntu-24.04"
+  - "your OS is not officially supported by Playwright"
+---
+
+<p><strong>Short answer.</strong> If <code>npx playwright install --with-deps chromium</code> fails in GitHub Actions with <code>Playwright does not support chromium on ubuntu26.04-x64</code>, your job is running on the Ubuntu 26.04 image, usually because it asks for <code>ubuntu-latest</code>, and your Playwright version predates 26.04 support. There are two fixes: upgrade Playwright to a release that supports 26.04, or pin the job to <code>runs-on: ubuntu-24.04</code>. I pinned, only the jobs that install a browser, and added a unit test that fails if one of them goes back to a floating label.</p>
+<p>The general point is not about either vendor. <code>ubuntu-latest</code> is a label whose meaning changes on the provider&#39;s schedule, and it did, as announced. My toolchain had a list of operating systems it supports, and the label moved off that list. Pin what your toolchain supports, and make the pin something a test checks.</p>
+<h2>What happened</h2>
+<p>On 2026-12-05 the CI runs for this portfolio and for <a href="/portfolio/eduscale">EduScale</a> each failed in the same two kinds of job: the ones that install Chromium for Playwright. In the portfolio those are the accessibility job (axe on every route) and the end-to-end job. In EduScale they are the WCAG job on public routes and the anonymous read-only view. Every other EduScale job passed; the portfolio run also had an unrelated dependency-audit failure, fixed in a separate commit. None of the Playwright tests ran; the jobs stopped at install.</p>
+<h2>What the logs prove</h2>
+<p>I want to keep this separate from what I inferred, because the first explanation that comes to mind for a red CI run is usually &quot;someone broke something&quot;, and that is not what the logs say.</p>
+<p>The install step printed three lines. From the EduScale run (the portfolio&#39;s is the same apart from the version, 1.59.1):</p>
+<pre><code>BEWARE: your OS is not officially supported by Playwright; installing dependencies for ubuntu26.04-x64 as a fallback.
+Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.58.2!
+Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64
+</code></pre>
+<p>The job&#39;s &quot;Set up job&quot; step names the image it ran on:</p>
+<pre><code>Image: ubuntu-26.04
+Version: 20261129.15.1
+</code></pre>
+<p>The portfolio&#39;s previous CI run before that day, on 2026-10-25, ran the same two jobs on <code>Image: ubuntu-24.04</code> and passed. The workflow said <code>runs-on: ubuntu-latest</code> both times.</p>
+<p>So, proven by the logs: the same label ran on 24.04 in October and on 26.04 in December, and on 26.04 the installed Playwright versions (1.58.2 and 1.59.1) refused to install Chromium, saying in their own words that the OS is not supported.</p>
+<h2>What the vendors say</h2>
+<p>Both sides documented their part.</p>
+<p>GitHub announced the move in the runner-images repository, in an issue titled &quot;<a href="https://github.com/actions/runner-images/issues/14748"><code>ubuntu-latest</code> label will use Ubuntu 26.04 in November 2026</a>&quot;, opened on 2026-09-17. It says the change would be rolled out over several weeks beginning 2026-10-19, with the migration planned to complete by 2026-11-19, and it lists the possible impact plainly: workflows that depend on Ubuntu 24.04-specific software, libraries or prebuilt binaries may be affected.</p>
+<p>Playwright&#39;s <a href="https://github.com/microsoft/playwright/releases/tag/v1.61.0">1.61.0 release notes</a> say &quot;Playwright now supports Ubuntu 26.04&quot;, and the <a href="https://playwright.dev/docs/intro">system requirements</a> page in the current docs lists Ubuntu 22.04, 24.04 and 26.04. Both repos were on earlier versions.</p>
+<p>What I infer from that, rather than read in a log: the label had already moved by the time either repo next ran CI. The portfolio had no CI run between 2026-10-25 and 2026-12-05, so the first run after the rollout window was the first one to meet 26.04. Nothing changed in my code to cause it. Nothing was broken on either vendor&#39;s side either: each did what it had said it would do, and the combination was unsupported.</p>
+<h2>The fix: pin the jobs that need it</h2>
+<p>The portfolio fix (<code>7f2684a</code>) changes two lines in <code>.github/workflows/ci.yml</code>:</p>
+<pre><code class="language-yaml">a11y:
+  name: Accessibility — WCAG 2.1 AA
+  # ubuntu-latest is 26.04, where Playwright 1.59 cannot install Chromium.
+  runs-on: ubuntu-24.04
+</code></pre>
+<p>and the same for the <code>e2e</code> job. The quality job (type-check, lint, Prettier, Jest) stays on <code>ubuntu-latest</code>. It installs no browser, and on the run after the fix it ran on <code>Image: ubuntu-26.04</code> and passed, next to the two pinned jobs on <code>ubuntu-24.04</code>. A pin is a constraint; I only wanted it where something depends on it.</p>
+<p>EduScale&#39;s fix (<code>dd764496</code>) took the blunter route and pinned all fourteen jobs in its CI file to <code>ubuntu-24.04</code>. That is simpler to read and keeps every job on one image, at the cost of pinning jobs that did not need it. Both repos went green on the next run.</p>
+<h2>Why pin instead of upgrading Playwright?</h2>
+<p>Upgrading is the fix that moves forward, and it is the long-term one. The pin was the smaller change: one line per job, and the test runner stays exactly as it was. An upgrade moves two things at once, the OS image and the Playwright release with its browser builds, and an accessibility suite that runs axe against rendered pages is the kind of suite where a new browser build can shift results. Keeping those two changes in separate commits makes either one easy to read and to revert.</p>
+<p>So the pin buys a choice of timing. It does not remove the decision. A pinned image is supported for a limited time too, and when 24.04 is retired the pin turns into a failure of its own. In the portfolio, a comment above each pinned <code>runs-on</code> line says why it is there, so whoever removes it knows what to check first.</p>
+<h2>The guard test</h2>
+<p>A pin in a YAML file is the kind of thing a later cleanup &quot;tidies&quot; back to <code>ubuntu-latest</code> because the others say that. So the portfolio has a Jest test, <code>__tests__/ci-runners.test.ts</code>, that reads the workflow and checks every job that installs Playwright:</p>
+<pre><code class="language-ts">describe(&quot;CI jobs that run Playwright&quot;, () =&gt; {
+  const ci = readFileSync(join(process.cwd(), &quot;.github/workflows/ci.yml&quot;), &quot;utf8&quot;);
+  const jobs = ci
+    .slice(ci.indexOf(&quot;\njobs:\n&quot;))
+    .split(/\n {2}(?=[a-z0-9_-]+:\n)/i)
+    .slice(1);
+  const playwrightJobs = jobs.filter((j) =&gt; j.includes(&quot;playwright install&quot;));
+
+  it(&quot;finds the Playwright jobs&quot;, () =&gt; {
+    expect(playwrightJobs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it(&quot;pins their runner rather than using ubuntu-latest&quot;, () =&gt; {
+    for (const job of playwrightJobs) {
+      const runner = job.match(/runs-on:\s*(\S+)/)?.[1];
+      expect(runner).toMatch(/^ubuntu-\d{2}\.\d{2}$/);
+    }
+  });
+});
+</code></pre>
+<p>Two details matter more than the regex.</p>
+<p>The test selects jobs by what they do (<code>playwright install</code>), not by name. A new job that installs a browser is covered the day it is added, without anyone remembering this test exists.</p>
+<p>And the first assertion checks that it found at least two such jobs. Without it, a change to the file&#39;s layout that made the split find nothing would leave the second test looping over an empty list and passing. I have been caught by exactly that shape before, and <a href="/blog/a-passing-test-only-proves-the-test-passes">a passing test only proves the test passes</a> is the longer version of why the count is there.</p>
+<p>It has limits I know about. It reads only <code>ci.yml</code>, so a Playwright job in another workflow file would not be checked, and it accepts any pinned Ubuntu version, including one Playwright does not support. It guards against drifting back to a floating label, which is the mistake that happened. EduScale has the pin but not the test.</p>
+<h2>If you are looking at the same error</h2>
+<ol>
+<li>Open the &quot;Set up job&quot; step of the failed job and read the <code>Image:</code> line. That tells you which OS you actually got, whatever the workflow says.</li>
+<li>Check your Playwright version against its release notes and the system requirements page. If your version predates support for that image, either upgrade or pin.</li>
+<li>If you pin, pin only the jobs that install browsers or other OS-specific binaries, write the reason next to the line, and decide when you will upgrade instead.</li>
+<li>Add a check that fails if the pin disappears, and make the check prove it found something to check.</li>
+</ol>
+<p>A floating label is a reasonable default for jobs that only need Node. For a job that depends on a vendor&#39;s supported-OS list, it means the job&#39;s environment can change without a commit in your repo, and the first you hear of it is a red run.</p>
+<p>A related lesson from EduScale, about a different gap between &quot;CI is green&quot; and &quot;it runs&quot;: <a href="/blog/a-green-build-is-not-a-running-function">a green build is not a running function</a>.</p>

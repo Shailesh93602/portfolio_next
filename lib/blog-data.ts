@@ -65,6 +65,10 @@ export const BLOG_AUTHOR = {
 
 // Slugs in publication order — add new slugs here when adding posts.
 export const BLOG_SLUGS: string[] = [
+  // Published 2026-12-06 (newest first).
+  "linear-time-upload-parsers",
+  "fuzzy-name-matching-never-books-on-a-guess",
+  "ubuntu-latest-moved-to-26-04",
   // STAGED 2026-10 — published 2026-12-05. Stage a post here commented out; to publish,
   // uncomment it, date it the publish day and list it in public/llms*.txt. Checked by
   // __tests__/staged-posts.test.tsx and __tests__/published-post-surfaces.test.tsx.

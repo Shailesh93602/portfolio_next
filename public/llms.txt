@@ -17,7 +17,7 @@ Professional timeline:
 - [About](https://shaileshchaudhari.vercel.app/about): Work history, education, skills, achievements
 - [Portfolio](https://shaileshchaudhari.vercel.app/portfolio): 10 projects with architecture write-ups and live demos
 - [Engineering](https://shaileshchaudhari.vercel.app/engineering): Real bugs from his own code, and why each one looked correct
-- [Blog](https://shaileshchaudhari.vercel.app/blogs): Write-ups of real bugs from his own projects: idempotency, concurrency, job queues, LLM tool calls, deploys and test safety
+- [Blog](https://shaileshchaudhari.vercel.app/blogs): Write-ups of real bugs from his own projects: idempotency, concurrency, job queues, LLM tool calls, parser performance, deploys, CI and test safety
 - [Statistics](https://shaileshchaudhari.vercel.app/statistics): GitHub contributions and LeetCode solved counts
 - [Contact](https://shaileshchaudhari.vercel.app/contact): Contact form + direct email
 - [What I work on](https://shaileshchaudhari.vercel.app/services): The kinds of problems he works on and how he works
@@ -45,6 +45,9 @@ ContextQA Chrome extensions (shipped in first 2-3 months at ContextQA, 2025):
 
 ## Blog posts (newest first)
 
+- [Four uploads that took minutes: linear-time parsers](https://shaileshchaudhari.vercel.app/blog/linear-time-upload-parsers): Three regexes and one matcher in KhataGO's upload paths were quadratic, so a 2 MB file could hold a CPU for minutes. The linear-time fixes and their tests.
+- [Fuzzy name matching that never books money on a guess](https://shaileshchaudhari.vercel.app/blog/fuzzy-name-matching-never-books-on-a-guess): Unreleased KhataGO work: an exact name books, one fuzzy match is held, several are asked. And two double-booking bugs a review caught before it shipped.
+- [ubuntu-latest moved to 26.04: pin what Playwright supports](https://shaileshchaudhari.vercel.app/blog/ubuntu-latest-moved-to-26-04): Two repos' Playwright jobs failed at install once ubuntu-latest meant Ubuntu 26.04. What the logs prove, the runner pin, and the test that guards it.
 - [Redlock race condition: the lock guarded the wrong side](https://shaileshchaudhari.vercel.app/blog/redlock-guarded-the-wrong-side): Redlock was held and EduScale could still start a battle twice and apply Elo twice. A conditional updateMany fixed it. The bug and the tests.
 - [Razorpay webhook idempotency: key the event, not the payment](https://shaileshchaudhari.vercel.app/blog/razorpay-webhook-keyed-on-the-event): Razorpay sends several events per payment. Dedupe on x-razorpay-event-id, not the payment id, or payment.captured is dropped as a duplicate.
 - [Postgres as a job queue: claim, timeout and DLQ, no Redis](https://shaileshchaudhari.vercel.app/blog/postgres-as-the-job-queue): A job queue on one Postgres table: a conditional UPDATE claim, a 10-minute visibility timeout, attempts counted on claim and an audited dead-letter replay.

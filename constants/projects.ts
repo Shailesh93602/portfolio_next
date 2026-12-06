@@ -93,6 +93,10 @@ const rawProjects: Project[] = [
       "An engineering learning platform with personalized roadmaps, placement preparation, and real-time coding battles built to scale across Node.js instances.",
     writeUps: [
       {
+        slug: "ubuntu-latest-moved-to-26-04",
+        title: "ubuntu-latest moved to 26.04: pin what Playwright supports",
+      },
+      {
         slug: "redlock-guarded-the-wrong-side",
         title: "Redlock race condition: the lock guarded the wrong side",
       },
@@ -643,6 +647,14 @@ const rawProjects: Project[] = [
     seoDescription:
       "WhatsApp-first bookkeeping for Indian small businesses: a text or receipt photo becomes a ledger entry, with webhook deduplication enforced in Postgres.",
     writeUps: [
+      {
+        slug: "linear-time-upload-parsers",
+        title: "Four uploads that took minutes: linear-time parsers",
+      },
+      {
+        slug: "fuzzy-name-matching-never-books-on-a-guess",
+        title: "Fuzzy name matching that never books money on a guess",
+      },
       {
         slug: "khatago-webhook-deduplication-receipt-pipeline",
         title: "Why We Didn't Use Redis for Webhook Deduplication",

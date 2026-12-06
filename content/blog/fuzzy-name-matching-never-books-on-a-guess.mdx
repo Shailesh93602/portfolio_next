@@ -1,0 +1,123 @@
+---
+title: "Fuzzy name matching that never books money on a guess"
+description: "Unreleased KhataGO work: an exact name books, one fuzzy match is held, several are asked. And two double-booking bugs a review caught before it shipped."
+image: "/Images/portfolio1.png"
+date: "2026-12-06"
+readTime: "10 min read"
+featured: false
+llmsTopic: "Fuzzy party-name matching that never books money on a guess"
+tags:
+  - "AI Engineering"
+  - "LLM"
+  - "Idempotency"
+  - "Code Review"
+  - "TypeScript"
+  - "Backend"
+seoKeywords:
+  - "Shailesh Chaudhari"
+  - "fuzzy name matching jaro winkler transliteration"
+  - "gujarati devanagari name matching"
+  - "llm tool call double booking"
+  - "whatsapp interactive list pick idempotent"
+---
+
+<p><strong>Short answer.</strong> When a name decides where money is booked, fuzzy matching may only ever narrow the choice; it may not make it. In <a href="/portfolio/khatago">KhataGO</a> the rule is three lines: an exact name books, one confident fuzzy match books the entry <em>held</em> for a person to check, and more than one candidate books nothing and asks the shopkeeper to pick. The hard part was not the matcher. It was making sure the entry could not get booked a second way while the question was open, and a review found two ways it could.</p>
+<p><strong>Status, so nobody is misled:</strong> this is unreleased work. It lives on a review branch (commits <code>bf8a354</code> and <code>5bdf61e</code>), is not merged and is not deployed. Both bugs below were found in review, before the branch shipped anywhere.</p>
+<h2>The problem: one customer, five spellings</h2>
+<p>KhataGO is a WhatsApp bookkeeping app. A shopkeeper texts &quot;Ramesh 500 udhaar&quot; and Gemini, through function calling, turns it into a receivable for Ramesh. The tools take the party as free text (the model&#39;s <code>partyName</code>), and until this branch the rule was exact-or-create: the name matched a saved contact ignoring case, or a new contact was created.</p>
+<p>That rule is safe and wrong. The same customer arrives as <code>Ramesh</code>, <code>Rameshbhai</code>, <code>Rameshe</code>, <code>રમેશ</code> in Gujarati and <code>रमेश</code> in Devanagari, depending on who typed and on which keyboard. Under exact-or-create each spelling becomes its own party, and one customer&#39;s dues are split across several ledgers.</p>
+<p>The opposite mistake is worse. Most small shops have two Rameshes. A matcher that confidently picks one books a real customer&#39;s debt against the wrong real person, and that is a dispute, not a typo.</p>
+<h2>The matcher, briefly</h2>
+<p>All of it is in <code>lib/rules/party.ts</code>, it is pure, and it only ever compares against the shop&#39;s own contacts (at most 2,000, loaded in memory). Four steps:</p>
+<ol>
+<li><strong>Transliterate.</strong> Gujarati and Devanagari letters map to Latin. The Gujarati Unicode block repeats the Devanagari layout 0x180 higher, so one table serves both: <code>રમેશ</code> and <code>रमेश</code> both read as <code>ramesh</code>.</li>
+<li><strong>Fold spellings.</strong> One spelling per sound: vowel length (<code>aa</code>→<code>a</code>), aspiration (<code>bh</code>→<code>b</code>), <code>sh</code>/<code>s</code>, <code>w</code>/<code>v</code>, doubled letters.</li>
+<li><strong>Drop honorifics</strong>, including the ones written glued on: <code>Rameshbhai</code>, <code>હેતલબેન</code>.</li>
+<li><strong>Score tokens</strong> with Jaro–Winkler, with guards that make it stricter than the textbook version.</li>
+</ol>
+<p>The guards are where the domain lives:</p>
+<pre><code class="language-ts">export function tokenScore(a: string, b: string): number {
+  if (a === b) return 1;
+  const [short, long] = a.length &lt;= b.length ? [a, b] : [b, a];
+  // Ram is not Ramesh, Raj is not Rajesh: a name that only starts another is another name.
+  if (short.length &lt; 2 || long.length - short.length &gt; 2 || long.startsWith(short)) return 0;
+  if (short.length &lt;= 4 &amp;&amp; long.length - short.length &gt; 1) return 0;
+  // …Jaro–Winkler, with a floor when the consonant skeletons agree (મહેતા / Mehta)
+}
+</code></pre>
+<p>Plain Jaro–Winkler rewards a shared prefix, which is exactly backwards for Indian first names: Ram and Ramesh share a prefix and are different people. Two more rules from the first test run: numbers and single letters must agree when both names have them (&quot;Shop 2&quot; is not &quot;Shop 1&quot;, the matcher reads letters only, so it would otherwise call them equal), and a longer contact fits by its first word only when exactly one word was typed (&quot;Ramesh&quot; is a candidate for both Ramesh Patel and Ramesh Shah; &quot;Ramesh Shah&quot; is not a candidate for Ramesh Patel).</p>
+<h2>The rule: exact books, fuzzy holds, several asks</h2>
+<p><code>lookupPartyName</code> returns one of four results, and every tool that writes money obeys the same table:</p>
+<pre><code class="language-ts">export type PartyLookup =
+  | { kind: &quot;exact&quot;; contact: ContactRef }               // book as before
+  | { kind: &quot;fuzzy&quot;; contact: ContactRef; score: number } // book HELD, under the saved name
+  | { kind: &quot;choose&quot;; candidates: ContactRef[] }         // write nothing, ask
+  | { kind: &quot;none&quot; };                                    // create, and say so
+</code></pre>
+<ul>
+<li><strong>exact</strong>: one contact saved under that name (case, Unicode form and spacing ignored). Booked as before.</li>
+<li><strong>fuzzy</strong>: one contact only, every typed word matched at the 0.9 threshold or better, nothing doubtful. The entry is booked but held (<code>needsReview</code>, or a held proposal for a payment) under the contact&#39;s saved name, and the reply names the party it went to.</li>
+<li><strong>choose</strong>: two or more candidates, or one doubtful one. Nothing is written and no party is created. The tool returns <code>PARTY_CHOICE</code>.</li>
+<li><strong>none</strong>: the old behaviour, a new party, and the reply now says &quot;New party created: X&quot; so a typo is visible the moment it happens.</li>
+</ul>
+<p>Why hold the single fuzzy match instead of booking it and saying so? Because the shopkeeper reads replies in a hurry, and a wrong party is a dispute with a real customer. A held entry costs one tap on the review desk. If held spelling matches turn out to be most of the desk&#39;s work, the switch is one term in the three writers. I would rather turn it down later with evidence than find out from an angry customer.</p>
+<p>Reads are different. &quot;What does Ramesh owe?&quot; with two Rameshes does not write anything, so the model just asks which one, in words. Reminders ask too: a reminder is a message to a real person, and it goes to an exact match only.</p>
+<h2>Picking on WhatsApp, without the model</h2>
+<p>A <code>PARTY_CHOICE</code> reply is fixed text, not a second model call, with the candidates attached as WhatsApp reply buttons (up to three) or an interactive list (up to ten rows: at most nine parties, best first, each with the last four digits of its phone and what it owes, then &quot;New: Ramesh&quot;).</p>
+<p>The tap comes back as a webhook, and the model is not involved in answering it. The row id carries the message, the choice index and the contact. The server checks the message is in the tapper&#39;s own books, is at most 24 hours old, that the step really is that message&#39;s choice, and that the contact really was a candidate. Then it runs the same tool with the original arguments and the picked party, inside an idempotency key:</p>
+<pre><code>party-pick:&lt;message id&gt;:&lt;choice index&gt;
+</code></pre>
+<p>A redelivered webhook, a double tap, or a tap on the other row replays the first answer (&quot;Already answered for this entry&quot;) instead of booking again. That is the same claim-then-replay pattern as in <a href="/blog/idempotency-keys-retry-safe-payment-apis">idempotency keys for payment APIs</a>, with the key inserted first in the same transaction as the write.</p>
+<p>I thought that closed it. The review found two more ways to book twice.</p>
+<h2>Bug 1: the model booked it anyway, and then the list was sent</h2>
+<p>A plain entry gets the fixed choice text and no second model turn. But take a message that is an entry <em>and</em> a question:</p>
+<pre><code>Ramesh ne 500 vechyu, total ketlu?
+</code></pre>
+<p>That is romanised Gujarati for &quot;sold 500 to Ramesh, what&#39;s the total?&quot;. The model has to answer the question, so it gets a second turn after the tool returns <code>PARTY_CHOICE</code>. The tool result is explicit:</p>
+<pre><code>NOT saved yet: &quot;Ramesh&quot; could be Ramesh Patel, Ramesh Shah, or a new party. The user is
+sent a list to pick from, and the entry is booked only when they pick. Do not book it any
+other way and do not create a party; just say which entry waits for their pick.
+</code></pre>
+<p>The review asked the obvious question: what if the model ignores that and retries under one of the listed names? It scripted the model to do exactly that, calling <code>create_transaction</code> again with <code>party: &quot;Ramesh Patel&quot;</code>, and drove it through the real signed webhook against real Postgres. Ramesh Patel is an exact name, so the sale was booked. The run then finished and the pick list was still sent, because the <code>PARTY_CHOICE</code> step was still there. Tapping Ramesh Patel booked a second sale. Both rows were unheld and counted in totals and exports.</p>
+<p>The lesson I took: <strong>an instruction in a tool result is a request, not a guard.</strong> The model usually follows it. &quot;Usually&quot; is not a property you can put on a ledger.</p>
+<p>The fix reads the run&#39;s own history. Every tool call the model makes in a run is already stored as a step, in order (that design is its own post: <a href="/blog/at-most-once-llm-tool-calls">each LLM tool call at most once</a>). So when the choices for a message are listed, each one checks whether a <em>later</em> step of the same run already booked the same entry:</p>
+<pre><code class="language-ts">/** `later` wrote the same entry (tool, amount) to one of `choice`&#39;s candidates. */
+function booksSameEntry(choice: StepRow, later: StepRow): boolean {
+  if (later.tool !== choice.tool) return false;
+  if (record(later.result).status !== &quot;success&quot;) return false;
+  if (Number(record(later.args).amount) !== Number(record(choice.args).amount)) return false;
+  const { candidates } = choice.result as PartyChoiceResult;
+  return resolveName(typedParty(later.tool, later.args), prepareContacts(candidates)) !== null;
+}
+</code></pre>
+<p>A choice that matches is marked <code>bookedBy</code>. No list is sent for it, and a tap on an old list answers &quot;Already answered&quot; with what was saved, booking nothing.</p>
+<p>The rule leans one way on purpose. A message that genuinely holds two equal sales to two people who share a first name would have the second one closed rather than offered. The reply says what was saved, so the shopkeeper can type the missing one again. Losing an offer is recoverable from the reply. A second sale nobody meant is only found when a customer disputes the bill.</p>
+<h2>Bug 2: the typed name went into the ledger</h2>
+<p>The second bug was quieter. A picked sale stored the <em>typed</em> name as the transaction&#39;s party text: <code>Ramesh</code>, for a sale the shopkeeper had just told us was Ramesh Shah. The contact id was right; the text was not.</p>
+<p>Two things read that text. The CSV export and the transactions list showed <code>Ramesh</code> for both Rameshes, so the books looked mixed even though the ids were not. And the repeat check, which holds a second identical entry within ten minutes, compares party text, so it could not see that &quot;Ramesh Shah 300&quot; was the same sale as the picked &quot;Ramesh 300&quot;.</p>
+<p>The fuzzy path already booked under the saved name. The pick path did not, and the fix was one condition in <code>lib/ai/toolHandlers/transactions.ts</code>:</p>
+<pre><code class="language-ts">// A spelling match or a pick books under the saved name, so the ledger shows the party it went to.
+const partyText =
+  matched &amp;&amp; (partyGuess || ctx.partyPick) ? matched.name : party.trim();
+</code></pre>
+<p><code>ctx.partyPick</code> is set only by the tap handler. The model has no way to set it.</p>
+<h2>How the review proved them</h2>
+<p>Neither bug shows up in a unit test of the matcher, because the matcher was right both times. They live in the seams: between the model&#39;s second turn and the pick list, and between the pick and the column the export reads. So both new tests are integration tests in <code>tests/integration/names.db.integration.test.ts</code>: a real Postgres, the real signed WhatsApp webhook, and a scripted model whose later turns are queued in the test.</p>
+<pre><code class="language-ts">it(&quot;the model books the entry itself after PARTY_CHOICE: no list, and a tap cannot book it twice&quot;, async () =&gt; {
+  // …two contacts, Ramesh Patel and Ramesh Shah; turn 1 asks for &quot;Ramesh&quot;,
+  // turn 2 (against the prompt) books &quot;Ramesh Patel&quot;
+  await deliver(u.phone, text(&quot;Ramesh ne 500 vechyu, total ketlu?&quot;));
+  expect(await prisma.transaction.count({ where: { businessId: u.id } })).toBe(1);
+  expect(lastReply().interactive).toBeUndefined();
+
+  await deliver(u.phone, tap(encodePickId({ messageId: original.id, index: 0, contactId: patel.id }), &quot;Ramesh Patel&quot;));
+  expect(await prisma.transaction.count({ where: { businessId: u.id } })).toBe(1);
+  expect(lastReply().body.split(&quot;\n&quot;)[0]).toBe(gu.partyPick.already);
+});
+</code></pre>
+<p>The second test taps the Ramesh Shah button and asserts the row is <code>{ contactId: shah.id, party: &quot;Ramesh Shah&quot; }</code>. Each fails when its fix is reverted, and that was checked three times separately: the <code>partyText</code> line, the <code>bookedBy</code> detection, and the tap handler&#39;s <code>bookedBy</code> branch. A fix with two halves needs each half shown to matter, or one of them is decoration.</p>
+<h2>What I would tell someone building the same thing</h2>
+<p>Let fuzzy matching narrow the choice and let a person make it. A confident single match can still be wrong, so book it where a person will see it, not where it is final.</p>
+<p>When you ask a user to choose, look for every other path that could resolve the same question while it is open: a model turn, a retry, a second tap, a redelivered webhook. Each one needs its own answer, and &quot;the prompt says not to&quot; is not one.</p>
+<p>And when a choice is made, store what was chosen, not what was typed. Everything downstream reads the text.</p>
+<p>This post describes a branch. It reaches the live product when that branch is merged, and if the held matches turn out to be noise in real use, the hold is the first thing I expect to tune.</p>

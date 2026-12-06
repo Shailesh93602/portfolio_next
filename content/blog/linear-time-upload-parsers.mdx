@@ -1,0 +1,158 @@
+---
+title: "Four uploads that took minutes: linear-time parsers"
+description: "Three regexes and one matcher in KhataGO's upload paths were quadratic, so a 2 MB file could hold a CPU for minutes. The linear-time fixes and their tests."
+image: "/Images/portfolio1.png"
+date: "2026-12-06"
+readTime: "9 min read"
+featured: false
+llmsTopic: "Linear-time upload parsers (quadratic regexes and an n×m matcher)"
+tags:
+  - "Performance"
+  - "Security"
+  - "Regex"
+  - "TypeScript"
+  - "Testing"
+  - "Backend"
+seoKeywords:
+  - "Shailesh Chaudhari"
+  - "regex catastrophic backtracking file upload"
+  - "quadratic regex lazy quantifier unterminated"
+  - "ReDoS XML tokenizer javascript"
+  - "linear time parser test"
+---
+
+<p><strong>Short answer.</strong> A regex is quadratic on an upload when it can scan to the end of the file from every place it starts. <code>&lt;!--[\s\S]*?--&gt;</code> does that from every unterminated <code>&lt;!--</code>, a tag pattern built on <code>[^&gt;]*</code> does it from every <code>&lt;</code> with no <code>&gt;</code>, and <code>\s*X$</code> does it from every space in a long run. The fix is the same each time: make every pattern stop at the next delimiter, or replace it with an <code>indexOf</code> walk. Then write a test that feeds the worst case and fails if it takes seconds instead of milliseconds.</p>
+<p>This is the batch of four I fixed in <a href="/portfolio/khatago">KhataGO</a>&#39;s back office in December: three parsers and one matcher, every one of them fed by a file a signed-in shop uploads.</p>
+<h2>What the review found</h2>
+<p>KhataGO takes three kinds of upload: a Tally XML export of outstanding bills, a CSV of dues, and the GSTR-2B the GST portal publishes for a business (plus the shop&#39;s own purchase register to compare it with). The import limit is 2 MB (<code>MAX_IMPORT_BYTES</code> in <code>lib/import/index.ts</code>) and the GSTR-2B upload limit is 4 MB (<code>MAX_UPLOAD_BYTES</code>).</p>
+<p>A security review of those paths found that the size limit bounded the bytes and nothing bounded the work. The commit that fixed the parsers (<code>9fb4125</code>) puts it in one sentence: a few hundred KB pinned one CPU for 5–60 s, and a full 2 MB or 4 MB file for minutes. On a serverless function that is a timeout. On a shared instance, every other request waits behind it.</p>
+<p>Nothing here needed a hostile regex expert. The inputs that trigger it are boring: one marker repeated, never closed.</p>
+<h2>1. Comments and CDATA in the Tally XML</h2>
+<p>The Tally importer is a lenient tokenizer, not a validating XML parser, because Tally writes control characters a strict parser refuses. Before tokenizing it stripped comments and unwrapped CDATA:</p>
+<pre><code class="language-ts">const body = text
+  .replace(/&lt;!--[\s\S]*?--&gt;/g, &quot;&quot;)
+  .replace(/&lt;!\[CDATA\[([\s\S]*?)\]\]&gt;/g, (_, c) =&gt; escape(c));
+</code></pre>
+<p>A lazy quantifier looks cheap: it stops at the first <code>--&gt;</code>. But when there is no <code>--&gt;</code>, it does not stop until the end of the input, and then the engine moves one character on and tries again. A file of 60,000 copies of <code>&lt;!--</code> starts that scan at every one of them. That is O(n) work from each of O(n) starts.</p>
+<p>The fix drops the regex for an <code>indexOf</code> walk that keeps the old behaviour, including leaving an unterminated opener as written:</p>
+<pre><code class="language-ts">function replaceBetween(text: string, open: string, close: string,
+                        replace: (inner: string) =&gt; string): string {
+  let out = &quot;&quot;;
+  let from = 0;
+  for (;;) {
+    const start = text.indexOf(open, from);
+    if (start &lt; 0) break;
+    const end = text.indexOf(close, start + open.length);
+    if (end &lt; 0) break; // unterminated: stop looking, keep the rest as is
+    out += text.slice(from, start) + replace(text.slice(start + open.length, end));
+    from = end + close.length;
+  }
+  return out + text.slice(from);
+}
+</code></pre>
+<p>The <code>break</code> on a missing close is what makes it linear. Once there is no <code>--&gt;</code> after one opener, there is none after any later opener either, so there is nothing left to look for.</p>
+<h2>2. The tag tokenizer</h2>
+<p>The tokenizer itself was one global regex:</p>
+<pre><code class="language-ts">const TAG = /&lt;(\/?)([A-Za-z_][\w.:-]*)[^&gt;]*?(\/?)&gt;/g;
+</code></pre>
+<p>It had two separate quadratic cases.</p>
+<p>The first is <code>&lt;a &lt;a &lt;a …</code> with no <code>&gt;</code> anywhere. <code>[^&gt;]*?</code> excludes <code>&gt;</code> but not <code>&lt;</code>, so from each <code>&lt;</code> it reads on through every later tag to the end of the file before giving up. Same shape as the comments.</p>
+<p>The second needs only one <code>&lt;</code>: <code>&lt;a</code> followed by 400,000 letters and no <code>&gt;</code>. The name <code>[\w.:-]*</code> and the attributes <code>[^&gt;]*?</code> can both match letters, so when the final <code>&gt;</code> fails the engine backtracks the name one character shorter and lets the attributes try again, and again, once for every split point. That is quadratic from a single start.</p>
+<p>The replacement fixes both:</p>
+<pre><code class="language-ts">// The name is taken whole (lookahead + backreference: no backtracking into it),
+// and a tag ends before the next `&lt;`.
+const TAG = /&lt;(\/?)(?=([A-Za-z_][\w.:-]*))\2([^&lt;&gt;]*)&gt;/g;
+</code></pre>
+<p>JavaScript has no atomic groups, but a lookahead followed by a backreference to what it captured behaves like one. The lookahead matches the longest name, and <code>\2</code> then consumes exactly that text. If the rest of the pattern fails, the engine cannot backtrack into a lookahead, so there is no other split of the name to try. And <code>[^&lt;&gt;]*</code> stops at the next <code>&lt;</code>, so a failed tag costs only the text up to the next one. The self-closing check moved out of the regex into <code>attributes.endsWith(&quot;/&quot;)</code>.</p>
+<p>The header lookup (company name and report period, read before the import so the shop can see which file it is) had the first problem too: <code>&lt;SVTODATE[^&gt;]*&gt;</code>, with 40,000 copies of <code>&lt;SVTODATE</code>, scanned to the end from each one. The fix was one character class: <code>[^&lt;&gt;]*</code>.</p>
+<h2>3. A <code>trim()</code> per quote in the dues CSV</h2>
+<p>This one was not a regex. The CSV parser is a hand-written RFC 4180 state machine, and it decided whether a <code>&quot;</code> opened a quoted cell like this:</p>
+<pre><code class="language-ts">if (ch === &#39;&quot;&#39; &amp;&amp; cell.trim() === &quot;&quot;) {
+  quoted = true;
+  cell = &quot;&quot;;
+} else {
+  cell += ch;
+}
+</code></pre>
+<p>A quote only opens a cell if nothing but whitespace came before it. Otherwise it is a literal character and gets appended. So a cell of <code>a</code> followed by 400,000 quotes appends each quote and calls <code>trim()</code> on the whole cell first, every time. The cell grows by one each step, so the trims add up to n²/2 characters read.</p>
+<p>The fix keeps the answer to &quot;is the cell still blank?&quot; as the cell is built, instead of asking the cell again:</p>
+<pre><code class="language-ts">let blank = true;
+const add = (s: string) =&gt; {
+  cell += s;
+  if (blank &amp;&amp; s.trim() !== &quot;&quot;) blank = false;
+};
+// …
+if (ch === &#39;&quot;&#39; &amp;&amp; blank) { quoted = true; reset(); }
+</code></pre>
+<p>Each <code>trim()</code> now runs on one character. The rule I took from it is the same as for the regexes: any per-character step that reads the whole accumulated value is a loop inside a loop.</p>
+<h2>4. <code>\s*(dr|cr)$</code> on a GSTR-2B amount</h2>
+<p>The GSTR-2B amount reader turns cells like <code>₹ 1,12,000.10 Dr</code> into exact paise. One line stripped the debit/credit suffix:</p>
+<pre><code class="language-ts">.replace(/\s*(?:dr|cr)\.?$/i, &quot;&quot;)
+.replace(/[,\s]/g, &quot;&quot;);
+</code></pre>
+<p>On <code>1</code>, a run of spaces, then <code>2</code>, the engine starts at the first space, lets <code>\s*</code> take the whole run, fails to find <code>dr</code> or <code>cr</code>, backs off one space at a time, fails each time, then starts again at the second space. A run of k spaces costs about k²/2 steps. The test comment records 80,000 spaces taking about 9 seconds.</p>
+<p>The leading <code>\s*</code> did nothing useful: the very next line removes every space anyway. Deleting it was the whole fix:</p>
+<pre><code class="language-ts">// No leading `\s*`: every space goes on the next line anyway.
+.replace(/(?:dr|cr)\.?$/i, &quot;&quot;)
+</code></pre>
+<p>Two new rows in the existing table test pin the behaviour that could have changed: <code>500  Cr.</code> (two spaces and a dot) and <code>500cr</code> (no space) both still read as 50,000 paise.</p>
+<h2>5. The GSTR-2B matcher was n×m</h2>
+<p>The fourth problem was found in the same pass but is a different kind: an algorithm, not a pattern. Commit <code>89a475a</code>.</p>
+<p>The matcher compares the shop&#39;s purchase register with the GSTR-2B and sorts documents into buckets: matched, not in 2B, not in books, and so on. Its second pass suggests <em>probable</em> pairs, such as the same supplier with an invoice number one edit away and equal amounts. A probable pair is never accepted automatically; a person decides.</p>
+<p>That pass scored every unmatched books document against every 2B document and kept every scored pair in one array, then sorted it. Both sides are uploads, and each may hold up to 20,000 documents (<code>MAX_DOCS_PER_SIDE</code>). One supplier on both sides with equal amounts and dates is up to 400 million pair objects. The commit message has the measurement: 2,000 documents a side, about 240 KB of JSON, already took 26 s and 310 MB. At the 20,000 cap it would run out of memory.</p>
+<p>Two changes, both in <code>lib/gst2b/match.ts</code>:</p>
+<ul>
+<li><strong>Compare only what can score.</strong> <code>probableScore</code> returns nothing for documents from different suppliers or of a different kind, so the pass now groups 2B documents by supplier GSTIN and kind and looks only inside the group.</li>
+<li><strong>Same greedy, no pairs array.</strong> The old order was &quot;sort all pairs by score descending, then books order, then 2B order, take each pair whose two sides are still free&quot;. That is the same as: for each score from best to worst, walk the books in order and give each one its first free 2B document at that score. No pair is ever stored.</li>
+</ul>
+<p>Grouping does not help when one supplier really is most of both files, so there is also a cap. The pass counts its comparisons before it starts and does nothing when they exceed <code>MAX_PROBABLE_COMPARISONS</code> (2,000,000). Trimmed:</p>
+<pre><code class="language-ts">const comparisons = probing.reduce((n, p) =&gt; n + p.pool.length, 0);
+if (comparisons &lt;= MAX_PROBABLE_COMPARISONS) {
+  for (const score of [3, 2, 1]) {
+    for (const { b, pool } of probing) {
+      if (pairedBooks.has(b)) continue;
+      const t = pool.find(t =&gt; !usedTwoB.has(t) &amp;&amp; probableScore(doc(b), twoB[t], tol) === score);
+      if (t !== undefined) { pairedBooks.add(b); usedTwoB.add(t); push(/* PROBABLE */); }
+    }
+  }
+}
+</code></pre>
+<p>Above the cap, those documents stay in the &quot;in books, not in 2B&quot; and &quot;in 2B, not in books&quot; buckets. I chose that degradation on purpose. A probable pair is a suggestion a person still has to confirm, so losing the suggestion costs some review time, while losing the whole response costs the shop the page. The cap and what happens above it are written down in the back office&#39;s own design notes next to the bucket table.</p>
+<h2>The tests that time each case</h2>
+<p>A performance fix without a test comes back the first time someone &quot;simplifies&quot; a regex. Each case above has a test that builds the worst-case input, checks it is under the real upload limit, and fails if parsing takes too long. From <code>tests/lib/importParsers.test.ts</code>:</p>
+<pre><code class="language-ts">describe(&quot;parsing an upload takes linear time&quot;, () =&gt; {
+  const LINEAR_MS = 2500;
+  const timed = async (text: string) =&gt; {
+    const bytes = new TextEncoder().encode(text);
+    expect(bytes.length).toBeLessThan(MAX_IMPORT_BYTES);
+    const started = performance.now();
+    await parseImportFile(bytes).catch(() =&gt; undefined);
+    return performance.now() - started;
+  };
+
+  it(&quot;Tally XML: unterminated comments&quot;, async () =&gt; {
+    expect(await timed(`&lt;ENVELOPE&gt;${&quot;&lt;!--&quot;.repeat(60_000)}`)).toBeLessThan(LINEAR_MS);
+  });
+  it(&quot;Tally XML: tags that never close&quot;, async () =&gt; {
+    expect(await timed(`&lt;ENVELOPE&gt;${&quot;&lt;a &quot;.repeat(40_000)}`)).toBeLessThan(LINEAR_MS);
+    expect(await timed(`&lt;ENVELOPE&gt;&lt;a${&quot;b&quot;.repeat(400_000)}`)).toBeLessThan(LINEAR_MS);
+  });
+  it(&quot;CSV: one cell of quotes&quot;, async () =&gt; {
+    expect(await timed(`a${&#39;&quot;&#39;.repeat(400_000)}`)).toBeLessThan(LINEAR_MS);
+  });
+  // …unterminated CDATA, a header variable that never closes
+});
+</code></pre>
+<p>The amount reader has the same kind of test with 200,000 spaces and a one-second bound. The matcher test runs 1,000 documents a side (all 1,000 come back as probable pairs, under five seconds), then a size just over the cap (zero probable pairs, every document in the two &quot;not in&quot; buckets, also under five seconds).</p>
+<p>Three things make these tests worth having rather than flaky:</p>
+<ol>
+<li><strong>The bound sits between the two complexities, far from both.</strong> The linear parse of these inputs takes milliseconds; the quadratic one took seconds to minutes. A bound of a couple of seconds tolerates a slow CI runner without letting the old code through.</li>
+<li><strong>Each test fails when its own fix alone is reverted.</strong> I checked that per fix, not for the batch. A timing test that passes against the code it is meant to catch is decoration; I have written that test before, and the <a href="/blog/a-passing-test-only-proves-the-test-passes">post about it</a> is the reason I check now.</li>
+<li><strong>A second test proves the output did not change.</strong> A new tokenizer test reads attributes, a self-closing tag, CDATA holding <code>&amp;</code> and <code>&lt;</code>, and a comment that contains a tag. It passes on the old code too. That is the point: the speed changed, the answers did not. The matcher got the same treatment, an ordering test (best score first across the books) that passes before and after.</li>
+</ol>
+<h2>What to look for in your own parsers</h2>
+<p>For each pattern that runs over uploaded text, ask what it does when its closing delimiter never comes. If the answer is &quot;reads to the end of the input&quot;, multiply by the number of places it can start. <code>[\s\S]*?</code>, <code>.*</code> and any negated class that does not exclude the opening character are the usual suspects.</p>
+<p>Look for two quantifiers that can match the same characters next to each other, like a name followed by attributes that both accept letters. That is the single-start blow-up, and in JavaScript the lookahead-plus-backreference trick removes it.</p>
+<p>Look for any step inside a per-character loop that reads the whole value built so far: <code>trim()</code>, <code>includes()</code>, <code>split()</code>, a regex over the buffer.</p>
+<p>And when two uploads meet, count the pairs. A size limit on each file says nothing about the product of the two.</p>
+<p>Exact paise and Indian number formatting in the same code path are their own post: <a href="/blog/rupee-lakh-formatting-and-gst-paisa-rounding">formatting rupees in JavaScript</a>.</p>
