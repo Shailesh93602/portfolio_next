@@ -34,7 +34,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 24
 
       - name: Ping every live URL
         run: node scripts/check-live-urls.mjs
@@ -101,7 +101,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 24
 
       # No install: node builtins and fetch only, like the sibling scripts.
       - name: Compare each site's served commit with its repo's main
