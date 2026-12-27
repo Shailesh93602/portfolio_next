@@ -20,7 +20,7 @@
         "Hardened the session control plane running concurrent browser test sessions on Kubernetes (GKE) over WebSockets and Redis: first-terminal-status-wins ordering, an idempotent stop API, and a safe-to-delete state that protects post-run uploads.",
         "Made on-prem deployments debuggable: cross-service trace IDs (AsyncLocalStorage), stable error codes, a deep health check, a redacted diagnostics bundle and pod-death reasons (OOMKilled, evicted).",
         "Cut test-pod evictions from 8 to 0 in the observed window by tracing two root causes in the cluster audit log: autoscaler evictions, and a RAM-backed /dev/shm counted against the pod's memory limit.",
-        "Shipped two products end to end: Vibe Testing, an AI-assisted UI-testing Chrome extension with live logs over WebSockets, and AxeTos, a WCAG A/AA/AAA accessibility auditor. Both are still in use."
+        "Shipped two products end to end: Vibe Testing, an AI-assisted UI-testing Chrome extension with live logs over WebSockets, and AxeTos, a WCAG A/AA/AAA accessibility auditor."
       ]
     },
     {
@@ -48,7 +48,7 @@
       "tagline": "AI bookkeeping agent on WhatsApp for Indian small businesses",
       "links": ["khatago.vercel.app"],
       "bullets": [
-        "LLM agent with 10 function-calling tools (Gemini) that turns WhatsApp text, voice notes and bill photos into ledger entries, GST reports and Tally exports in English, Hindi and Gujarati. Live; first-shop pilot starting.",
+        "LLM agent with 10 function-calling tools (Gemini) that turns WhatsApp text, voice notes and bill photos into ledger entries, GST reports and Tally exports in English, Hindi and Gujarati. Live but not launched yet (waitlist open).",
         "Exactly-once effects over at-least-once webhooks via a unique constraint, not a lock: 8 simultaneous deliveries of one message store one row. Fixed a payment race with compare-and-set writes, proven by real-PostgreSQL tests.",
         "Dockerized worker over a PostgreSQL queue with an atomic claim, backoff with jitter and a dead-letter queue; bring-your-own LLM keys encrypted with AES-256-GCM."
       ]
@@ -58,7 +58,7 @@
       "tagline": "real-time quiz battles and AI learning platform",
       "links": ["github.com/Shailesh93602/DevScale"],
       "bullets": [
-        "Designed for horizontal scaling across Node.js instances: Socket.io Redis adapter for cross-instance pub/sub, a Redlock mutex on battle start, Elo matchmaking and Prometheus metrics.",
+        "Designed for horizontal scaling across Node.js instances (battles run locally; the live site runs without them for now): Socket.io Redis adapter for cross-instance pub/sub, a Redlock mutex on battle start, Elo matchmaking and Prometheus metrics.",
         "AI code review, an AI tutor and pgvector RAG recommendations on a shared LLM layer with per-key circuit breakers; WCAG 2.1 AA checks on every public route in CI."
       ]
     }

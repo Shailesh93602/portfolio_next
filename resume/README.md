@@ -39,5 +39,5 @@ after every rebuild.
 ## Content rules (from `INTERVIEW_PREP/resume-lines.md`)
 
 - Every number must be reproducible by a command you can name in the room.
-- Conservative on ContextQA claims — "shipped and still in use", no company metrics.
+- Conservative on ContextQA claims — "shipped", no company metrics.
 - No Holdfast (cut), no demo projects, no claims the code doesn't back.

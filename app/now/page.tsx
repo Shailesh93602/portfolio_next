@@ -140,7 +140,7 @@ export default function NowPage() {
               </strong>{" "}
               an AI bookkeeping agent on WhatsApp for Indian small businesses (
               {KHATAGO_TOOL_COUNT} function-calling tools, English, Hindi and
-              Gujarati). It is live, and the first-shop pilot is starting.
+              Gujarati). It is live but not launched yet; the waitlist is open.
             </span>
           </li>
           <li className="flex gap-3">
