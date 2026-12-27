@@ -4025,18 +4025,17 @@
         "submissions": 162
       }
     ],
-    "totalQuestions": 4151,
+    "totalQuestions": 4156,
     "easySolved": 183,
-    "totalEasy": 982,
+    "totalEasy": 983,
     "mediumSolved": 349,
-    "totalMedium": 2166,
+    "totalMedium": 2168,
     "hardSolved": 85,
-    "totalHard": 1003,
-    "ranking": 140748,
+    "totalHard": 1005,
+    "ranking": 141307,
     "contributionPoint": 710,
     "reputation": 1,
     "submissionCalendar": {
-      "1766275200": 5,
       "1773446400": 160,
       "1773532800": 70,
       "1773619200": 70,
@@ -4220,8 +4219,8 @@
     ],
     "currentStreak": {
       "count": 0,
-      "startDate": "2026-12-20",
-      "endDate": "2026-12-20"
+      "startDate": "2026-12-27",
+      "endDate": "2026-12-27"
     },
     "longestStreak": {
       "count": 6,
@@ -4242,5 +4241,5 @@
     "github": true,
     "leetcode": false
   },
-  "lastUpdated": "2026-12-20"
+  "lastUpdated": "2026-12-27"
 }
