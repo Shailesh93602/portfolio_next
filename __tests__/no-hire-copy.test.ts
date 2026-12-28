@@ -136,9 +136,9 @@ describe("no availability / freelance copy on any public surface", () => {
 
   it("still catches the /now sentence that started this pass", () => {
     const live = [
-      "Targeting Stripe, Vercel, Supabase as next employer.",
+      "Targeting Acme, Globex, Initech as next employer.",
       "open to new opportunities? Yes.",
-      "I would love Salesforce as my next employer",
+      "I would love Acme as my next employer",
       "currently looking for a role in backend",
     ];
     for (const line of live) {
