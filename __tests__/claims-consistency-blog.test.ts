@@ -141,7 +141,7 @@ describe("the blog states the same numbers as every other surface", () => {
   });
 
   it("states no stale BALLAST test count", () => {
-    // Sentence-scoped for the same reason: "143 tests" in these posts is
+    // Sentence-scoped for the same reason: "142 tests" in these posts is
     // EduScale's backend suite, quoted from its FINDINGS.md, and has nothing
     // to do with BALLAST_TEST_COUNT.
     const offenders: string[] = [];

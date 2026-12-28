@@ -42,9 +42,9 @@ seoKeywords:
 <blockquote>
 <p>A test that reaches through a framework's rendered output is coupled to that framework's rendering decisions. And it fails <em>silently</em>, by matching nothing — which reads as "the value is zero", not "I could not find the value."</p>
 </blockquote>
-<h2>3. 143 tests that could not fail the build</h2>
+<h2>3. 142 tests that could not fail the build</h2>
 <p>A repository had a CI pipeline running audit, lint, typecheck and build. Thorough-looking. Green badge.</p>
-<p><strong>No test job.</strong> 143 backend tests and 5 frontend tests existed, passed locally, and had no bearing on whether anything merged. A change could break every assertion in the repo and still go green.</p>
+<p><strong>No test job.</strong> 142 backend tests and 5 frontend tests existed, passed locally, and had no bearing on whether anything merged. A change could break every assertion in the repo and still go green.</p>
 <p>This is worse than a failing check, because a failing check is at least visible. This was invisible — the absence of something, which nobody notices.</p>
 <p>And wiring it up <strong>found a bug on the first run</strong>: a test failed in CI with <code>supabaseUrl is required</code>, because it had been reading config from a local <code>.env</code> that CI does not have.</p>
 <blockquote>
