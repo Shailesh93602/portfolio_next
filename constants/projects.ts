@@ -1032,7 +1032,7 @@ const rawProjects: Project[] = [
       "Server: Fastify",
       "Vector store: PostgreSQL + pgvector (in-memory fallback for offline mode)",
       "LLM/embeddings: OpenAI (swappable via env)",
-      "Tests: Vitest — 50 tests; 41 run offline with no API key or DB, the 9 pgvector tests skip unless Postgres is up",
+      "Tests: Vitest — 53 tests; 44 run offline with no API key or DB, the 9 pgvector tests skip unless Postgres is up",
     ],
     problem:
       "Most RAG demos look great until real users hit them: they hallucinate when the answer isn't in the corpus, re-embed everything on every deploy, double-charge on retries, and give you no way to tell whether a prompt change made retrieval quality worse.",

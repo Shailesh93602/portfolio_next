@@ -158,7 +158,7 @@ A RAG starter that answers only from its sources, cites them, and refuses rather
 - **The refusal is a gate, not a prompt.** If the top retrieved chunk scores below `minScore`, the pipeline returns a fixed refusal with `grounded: false` and never calls the model. The system prompt says the same thing as defence in depth — a model can be talked out of an instruction, it cannot answer from context it was never given.
 - **Idempotent ingestion:** chunks are content-hashed, so re-ingesting an unchanged document is a near no-op and deleted chunks are pruned.
 - **Retry that fails fast on 4xx:** `isRetryable` retries connection errors, 429 and 5xx with jitter; a 400 or an auth failure fails immediately.
-- 50 tests, 41 of which run with no database at all.
+- 53 tests, 44 of which run with no database at all.
 
 ---
 
