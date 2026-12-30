@@ -3,7 +3,7 @@ Software Engineer - AI Agents & Backend Systems
 shailesh93602@gmail.com | +91 9313026530 | github.com/Shailesh93602 | linkedin.com/in/shaileshbhaichaudhari | shaileshchaudhari.vercel.app
 
 SUMMARY
-I build LLM agents that take real actions, and the reliable multi-tenant backends under them: 2+ years full-time, now at an AI-native test-automation startup, plus KhataGO, my live WhatsApp AI bookkeeping agent. I use AI coding agents daily and own every line they ship.
+I build LLM agents that take real actions, and the reliable multi-tenant backends under them: 2+ years full-time, now at an AI-native test-automation startup, plus KhataGO, my WhatsApp AI bookkeeping agent (live, not launched yet). I use AI coding agents daily, and I review and test what they write.
 
 EXPERIENCE
 Software Engineer, ContextQA (Aug 2025 - Present)
